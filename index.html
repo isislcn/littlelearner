@@ -112,6 +112,7 @@ svg.pic{width:calc(var(--s,64px)*1.1);height:calc(var(--s,64px)*1.1);display:blo
 .tiles .card.used{visibility:hidden}
 
 /* Tracing */
+.tbox.won{box-shadow:0 0 0 6px #6DBB82;transition:box-shadow .2s}.tool.won{background:#6DBB82;color:#fff}
 .tbox{background:#fff;border-radius:26px;padding:8px;box-shadow:0 4px 0 rgba(61,59,79,.06)}
 canvas{display:block;touch-action:none}
 .tools{grid-template-columns:repeat(var(--n,2),minmax(0,1fr))}
@@ -290,8 +291,8 @@ const zhVoice = () => cantoVoice() || voices().find(v => /^zh[-_]TW/i.test(v.lan
 function cantoNote() {
   if (!synth || !voices().length || cantoVoice()) return '';
   return zhVoice()
-    ? 'No Cantonese voice on this phone, so Mandarin is used. Grown-ups: add one in Settings › Accessibility › Spoken Content › Voices › Chinese (Hong Kong).'
-    : 'No Chinese voice on this phone. Grown-ups: add one in Settings › Accessibility › Spoken Content › Voices › Chinese (Hong Kong).';
+    ? 'No Cantonese voice on this phone, so Mandarin is used. Grown-ups: add one in Settings › Accessibility › Read & Speak (older iPhones: Spoken Content) › Voices › Chinese (Hong Kong).'
+    : 'No Chinese voice on this phone. Grown-ups: add one in Settings › Accessibility › Read & Speak (older iPhones: Spoken Content) › Voices › Chinese (Hong Kong).';
 }
 
 // Speak text one sentence at a time, with a 0.4 s pause after each sentence.
@@ -306,17 +307,23 @@ function sayOne(text, lang) {
     let done = false;
     const fin = () => { if (!done) { done = true; clearTimeout(t); res(); } };
     const u = new SpeechSynthesisUtterance(text);
-    const v = lang ? zhVoice() : enVoice();
+    // zhTry: 0 = Cantonese voice, 1 = ask for zh-HK by language only, 2 = any Chinese voice (Mandarin).
+    const v = lang ? (zhTry === 0 ? cantoVoice() || zhVoice() : zhTry === 2 ? zhVoice() : null) : enVoice();
     if (v) u.voice = v;
     u.lang = (v && v.lang) || lang || 'en-US';
+    let started = false; u.onstart = () => { started = true; };
     u.rate = (lang ? Math.min(S.rate, 0.48) : S.rate) * (S.quiet ? 0.9 : 1);
     u.pitch = S.quiet ? 0.95 : 1.05;
     u.volume = S.quiet ? 0.8 : 1;
-    u.onend = fin; u.onerror = fin;
     const t = setTimeout(fin, 2500 + text.length * 110 / S.rate);
+    // Some iPhones list a voice that is not fully downloaded: it ends at once without a sound.
+    const end = () => { if (lang && !started && !done && zhTry < 2) { zhTry++; clearTimeout(t); done = true; sayOne(text, lang).then(res); } else fin(); };
+    u.onend = end; u.onerror = end;
     synth.speak(u);
   });
 }
+let zhTry = 0;
+const zhList = () => voices().filter(v => /^(zh|yue)/i.test(v.lang)).map(v => v.name + ' (' + v.lang + ')').join(', ') || 'none';
 async function say(text, lang) {
   // When the text is what the bubble shows, highlight each sentence as it is read (read-along).
   const hl = String(text) === bubbleRaw ? [...document.querySelectorAll('#bubble .sn')] : [];
@@ -1063,11 +1070,11 @@ ROUND.trace = async (r, my) => {
     for (let j = 0; j < s; j += 4) for (let i = 0; i < s; i += 4) { const q = (j * s + i) * 4 + 3; if (id[q] > 0) { all++; if (wd[q] > 0) inside++; } }
     return { cov: targets.length ? hit / targets.length : 0, prec: all ? inside / all : 0 };
   };
-  const good = () => { tracing = false; showStrokes(n, 0); pen(x, s * .075, '#6DBB82'); win(null, `${L} is for ${r.w}.`); };
+  const good = () => { tracing = false; showStrokes(n, 0); strokeAll(x, 12, '#6DBB82'); $('#ltbox').classList.add('won'); $('#done').classList.add('won'); win(null, `${L} is for ${r.w}.`); };
   cv.onpointerup = cv.onpointercancel = () => {
     if (!last) return; last = null; strokesDrawn++;
     const { cov, prec } = score();
-    if (prec >= .7 && (cov >= .62 || (strokesDrawn >= 6 && cov >= .45))) good();
+    if (prec >= .7 && (cov >= .62 || (strokesDrawn >= 6 && cov >= .5))) good();
   };
   const clear = () => { ink.clearRect(0, 0, s, s); base(); strokesDrawn = 0; };
   const demo = async m => {
@@ -1090,7 +1097,7 @@ ROUND.trace = async (r, my) => {
   };
   $('#watch').onclick = async () => { if (locked) return; hush(); const m = ++flow; if (await demo(m)) say('Your turn!'); };
   $('#clr').onclick = () => { if (locked || !tracing) return; clear(); };
-  $('#done').onclick = () => { if (locked || !tracing) return; const { cov, prec } = score(); cov >= .4 && prec >= .6 ? good() : (hush(), say("Let's trace a little more. Follow the arrows with your finger.")); };
+  $('#done').onclick = () => { if (locked || !tracing) return; const { cov, prec } = score(); cov >= .5 && prec >= .6 ? good() : (hush(), say("Let's trace a little more. Follow the arrows with your finger.")); };
   askAgain = async () => {
     const m = ++flow;
     await say(`This is the letter ${L}. ${L} is for ${r.w}. Watch how to write it.`); if (m !== flow) return;
@@ -1138,19 +1145,18 @@ ROUND.hanzi = async (r, my) => {
     badgeSpots(starts, rad, s).map((p, i) => badgeSvg(i, p, rad)).join('');
   const n = data.strokes.length;
   const badges = (op, next) => showStrokes(n, op, next);
-  const COUNT_ZH = ['一', '兩', '三', '四', '五'];
   const tools = on => box.querySelectorAll('.tool').forEach(t => t.classList.toggle('off', !on));
   const quiz = () => {
     badges(.55, 0);
     w.quiz({
       onCorrectStroke: d => { tone(660, 0, .25, .06); badges(i => i <= d.strokeNum ? .25 : .55, d.strokeNum + 1); if (d.strokesRemaining > 0) { hush(); say(ZHNUM[d.strokeNum], 'zh-HK'); } },
       onMistake: d => { if (d.mistakesOnStroke === 1) { roundMiss.push(`stroke ${d.strokeNum + 1}`); hush(); say(`再試吓第${ZHNUM[d.strokeNum]}筆。`, 'zh-HK'); } },
-      onComplete: async () => { locked = true; badges(0); hush(); await sleep(300); await say(`${r.c}。`, 'zh-HK'); win(null, `寫得好靚呀！`, true); }
+      onComplete: async () => { locked = true; badges(0); hush(); $('#hzbox').classList.add('won'); chime(); await sleep(150); await say(`${r.c}。`, 'zh-HK'); win(null, `寫得好靚呀！`, true); }
     });
   };
   const demo = async m => {
     tools(false); w.cancelQuiz(); w.hideCharacter(); badges(0); waitBar(n * 2200 + 1500);
-    await sleep(400);
+    await sleep(150);
     for (let i = 0; i < n; i++) {
       if (m !== flow) return false;
       badges(k => k <= i ? 1 : 0, i);
@@ -1164,8 +1170,7 @@ ROUND.hanzi = async (r, my) => {
   $('#clr').onclick = () => { if (locked) return; hush(); ++flow; quiz(); };
   askAgain = async () => {
     const m = ++flow; w.cancelQuiz(); tools(false);
-    await say(`呢個字係${r.c}。${r.c}。`, 'zh-HK'); if (m !== flow) return;
-    await say(`睇吓點樣寫。一共有${COUNT_ZH[n - 1]}筆。`, 'zh-HK'); if (m !== flow) return;
+    await say(`${r.c}。睇吓點樣寫。`, 'zh-HK'); if (m !== flow) return;
     if (!(await demo(m))) return;
     w.hideCharacter(); quiz();
     await say(`到你喇！用手指寫${r.c}字。跟住箭咀，由第一筆開始。`, 'zh-HK');
@@ -1241,7 +1246,8 @@ function settings() {
     <div>Speaking speed${seg('rate', [[.44, 'Slowest'], [.52, 'Slow'], [.64, 'Normal']])}</div>
     ${chk('sound', 'Voice and sounds on')}
     <div class="two"><button class="pbtn" id="test">▶ Test English</button><button class="pbtn" id="testzh">▶ Test Cantonese</button></div>
-    <p class="note">For a warmer English voice: iPhone Settings › Accessibility › Spoken Content › Voices › English, download an “Enhanced” voice. ${cantoVoice() ? `Cantonese voice found: ${esc(cantoVoice().name)}.` : `No Cantonese voice found${zhVoice() ? ', so Mandarin is used for now' : ''}. Add one in Settings › Accessibility › Spoken Content › Voices › Chinese (Hong Kong), then reopen this app.`} No sound? Check the ringer switch and volume.</p>
+    <p class="note">For a warmer English voice: iPhone Settings › Accessibility › Read & Speak (older iPhones: Spoken Content) › Voices › English, download an “Enhanced” voice. ${cantoVoice() ? `Cantonese voice found: ${esc(cantoVoice().name)}.` : `No Cantonese voice found${zhVoice() ? ', so Mandarin is used for now' : ''}. Add one in Settings › Accessibility › Read & Speak (older iPhones: Spoken Content) › Voices › Chinese (Hong Kong), then reopen this app.`} No sound? Check the ringer switch and volume.</p>
+    <p class="note">Chinese voices this app can use: ${esc(zhList())}.</p>
     <h3>Calm and routine</h3>
     ${chk('strip', '“First, then” picture strip', 'Shows each round at the top, then the star at the end.')}
     ${chk('fixed', 'Same rounds every time', 'Turns off the random order. Chinese writing stays on the same characters.')}

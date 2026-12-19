@@ -55,8 +55,8 @@ Open the site in **Safari**, tap **Share › Add to Home Screen**. It opens full
 
 ## Voices (grown-ups: press and hold ⚙️ on the home page)
 
-- English uses the phone's US English voice at a slow speed (Slowest / Slow / Normal). Phones don't offer a New York-accent voice; downloading an "Enhanced" voice in **Settings › Accessibility › Spoken Content › Voices › English** sounds warmest.
-- Chinese is spoken in **Cantonese**. If no Cantonese voice is installed, add one in **Settings › Accessibility › Spoken Content › Voices › Chinese (Hong Kong)** (for example Sinji).
+- English uses the phone's US English voice at a slow speed (Slowest / Slow / Normal). Phones don't offer a New York-accent voice; downloading an "Enhanced" voice in **Settings › Accessibility › Read & Speak (older iPhones: Spoken Content) › Voices › English** sounds warmest.
+- Chinese is spoken in **Cantonese**. If no Cantonese voice is installed, add one in **Settings › Accessibility › Read & Speak (older iPhones: Spoken Content) › Voices › Chinese (Hong Kong)** (for example Sinji).
 - No sound? Check the ringer switch and volume.
 
 ## Updating
