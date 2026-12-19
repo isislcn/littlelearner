@@ -28,6 +28,7 @@ Grown-ups: press and hold ⚙️ on the home page. Everything is saved only on t
 | Waiting bar | A bar fills up while the child waits | Off |
 | Movement break | Jump, stretch or breathe between games | Off |
 | Rounds per game | 2 or 3 | 3 |
+| Memory match cards | 4, 6, 8 or 10 cards in every round | 4 |
 | Simple, literal language | Short sentences with names, no sound words or idioms | On |
 | Errorless learning | After one wrong tap, the other answers fade and the right one glows | Off |
 | Answer choices | 2, 3 or 4 | 4 |

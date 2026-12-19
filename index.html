@@ -264,7 +264,7 @@ const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimatio
 
 /* ---------- grown-up settings ---------- */
 let S = { rate: 0.52, voice: '', sound: true, v: 3,
-  strip: true, fixed: false, quiet: false, timer: false, moveBreak: false, rounds: 3,   // calm and routine
+  strip: true, fixed: false, quiet: false, timer: false, moveBreak: false, rounds: 3, cards: 4,   // calm and routine
   simple: true, errorless: false, choices: 4, tapWords: true, textFirst: false,         // learning help
   hide: [] };                                                                            // games hidden from home
 try { const o = JSON.parse(localStorage.getItem('ll-settings') || '{}'); if (o.v !== 3) delete o.rate; Object.assign(S, o, { v: 3 }); } catch (e) {}
@@ -354,6 +354,8 @@ const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .18, .
 /* ---------- pictures ---------- */
 const BUL = { A: '#0039A6', C: '#0039A6', E: '#0039A6', 1: '#EE352E', 2: '#EE352E', 3: '#EE352E', 4: '#00933C', 5: '#00933C', 6: '#00933C', 7: '#B933AD', N: '#FCCC0A', Q: '#FCCC0A', R: '#FCCC0A', B: '#FF6319', D: '#FF6319', F: '#FF6319', M: '#FF6319', G: '#6CBE45', L: '#A7A9AC' };
 const SVG = {
+  big: `<circle cx="38" cy="54" r="33" fill="#E8A25B"/><circle cx="84" cy="76" r="11" fill="#fff" stroke="#B9B2A6" stroke-width="3"/>`,
+  small: `<circle cx="38" cy="54" r="33" fill="#fff" stroke="#B9B2A6" stroke-width="3"/><circle cx="84" cy="76" r="11" fill="#E8A25B"/>`,
   police: `<rect x="14" y="36" width="72" height="54" rx="4" fill="#DCE7F4"/><path d="M6 38 L50 14 L94 38Z" fill="#2E5C9A"/><rect x="44" y="5" width="12" height="9" rx="4" fill="#5B9BE8"/><circle cx="50" cy="29" r="5" fill="#F2C94C"/><rect x="18" y="42" width="64" height="13" rx="3" fill="#2E5C9A"/><text x="50" y="49" font-size="9.5" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central" font-family="Helvetica,Arial,sans-serif">POLICE</text><rect x="22" y="62" width="14" height="12" rx="2" fill="#9CC3E6"/><rect x="64" y="62" width="14" height="12" rx="2" fill="#9CC3E6"/><rect x="42" y="64" width="16" height="26" rx="2" fill="#2E5C9A"/>`,
   swing: `<path d="M12 94 L28 14 M88 94 L72 14" stroke="#C76B3E" stroke-width="7" stroke-linecap="round"/><path d="M20 16 H80" stroke="#A85A33" stroke-width="8" stroke-linecap="round"/><path d="M40 18 V68 M60 18 V68" stroke="#7A7590" stroke-width="3"/><rect x="33" y="66" width="34" height="8" rx="4" fill="#E85D75"/>`,
   climb: `<g stroke="#4F8FD9" stroke-width="6" stroke-linecap="round"><path d="M16 94 V24 M50 94 V24 M84 94 V24"/></g><g stroke="#F2B84B" stroke-width="5" stroke-linecap="round"><path d="M16 24 H84 M16 46 H84 M16 68 H84 M16 90 H84"/></g>`,
@@ -586,7 +588,7 @@ const ABC = [['A', '🍎', 'apple'], ['B', '🚌', 'bus'], ['C', '🐱', 'cat'],
 const WORDS = [['CAT', '🐱'], ['DOG', '🐶'], ['SUN', '☀️'], ['BUS', '🚌'], ['PIG', '🐷'], ['BEE', '🐝'], ['FISH', '🐟'], ['MOON', '🌕'], ['STAR', '⭐'], ['CAKE', '🎂'], ['FROG', '🐸'], ['DUCK', '🦆'], ['TRAIN', '🚆'], ['APPLE', '🍎'], ['ROBOT', '🤖'], ['TIGER', '🐯'], ['ROCKET', '🚀'], ['FLOWER', '🌸'], ['BANANA', '🍌'], ['PLANET', '🪐'], ['TURTLE', '🐢']];
 // Chinese writing: characters of 5 strokes or fewer, simplest first. [character, Jyutping (Cantonese), English, picture]
 const HANZI = [['一', 'jat1', 'one', '1️⃣'], ['二', 'ji6', 'two', '2️⃣'], ['三', 'saam1', 'three', '3️⃣'], ['十', 'sap6', 'ten', '🔟'], ['人', 'jan4', 'person', '🧍'], ['八', 'baat3', 'eight', '8️⃣'],
-  ['七', 'cat1', 'seven', '7️⃣'], ['九', 'gau2', 'nine', '9️⃣'], ['大', 'daai6', 'big', '🐘'], ['小', 'siu2', 'small', '🐭'], ['山', 'saan1', 'mountain', '⛰️'], ['口', 'hau2', 'mouth', '👄'],
+  ['七', 'cat1', 'seven', '7️⃣'], ['九', 'gau2', 'nine', '9️⃣'], ['大', 'daai6', 'big', 'svg:big'], ['小', 'siu2', 'small', 'svg:small'], ['山', 'saan1', 'mountain', '⛰️'], ['口', 'hau2', 'mouth', '👄'],
   ['上', 'soeng6', 'up', '⬆️'], ['下', 'haa6', 'down', '⬇️'], ['女', 'neoi5', 'girl', '👧'], ['子', 'zi2', 'child', '👶'], ['中', 'zung1', 'middle', '🎯'], ['火', 'fo2', 'fire', '🔥'],
   ['日', 'jat6', 'sun, day', '☀️'], ['月', 'jyut6', 'moon', '🌙'], ['木', 'muk6', 'tree', '🌳'], ['水', 'seoi2', 'water', '💧'], ['天', 'tin1', 'sky', '🌤️'], ['手', 'sau2', 'hand', '✋'],
   ['牛', 'ngau4', 'cow', '🐮'], ['心', 'sam1', 'heart', '❤️'], ['五', 'ng5', 'five', '5️⃣'], ['六', 'luk6', 'six', '6️⃣'], ['四', 'sei3', 'four', '4️⃣'], ['田', 'tin4', 'field', '🌾'],
@@ -652,7 +654,7 @@ const GAMES = [
   { id: 'story', name: 'Story questions', icon: '📖', color: '#DCEBFF', make: () => { const qs = shuffle(STORY), out = [qs.find(s => s.q.startsWith('WHY'))], seen = new Set(['WHY']); for (const s of qs) { const w = s.q.split(' ')[0]; if (!seen.has(w)) { seen.add(w); out.push(s); } if (out.length === 3) break; } return shuffle(out).map(s => storyRound(s, true)); } },
   { id: 'feel', name: 'Feelings & hellos', icon: '😊', color: '#FFE1E8', make: () => shuffle([...pickN(FEEL, 2).map(o => ({ ...o, feel: true })), ...pickN(GREET, 1).map(o => ({ ...o, read: true }))]).map(o => storyRound(o)) },
   { id: 'pair', name: 'Find the pair', icon: '🐣', color: '#E2F3DA', intro: "Find the pair! Mommies, babies, and opposites.", make: () => { const nb = 1 + rnd(2); return shuffle([...pickN(BABY, nb).map(babyRound), ...pickN(OPP, 3 - nb).map(oppRound)]); } },
-  { id: 'match', name: 'Memory match', icon: '🃏', color: '#D9EFEE', make: () => pickN(MATCH_SETS, 3).map((set, i) => matchRound(set, [4, 6, rng() < .5 ? 8 : 10][i])) },
+  { id: 'match', name: 'Memory match', icon: '🃏', color: '#D9EFEE', make: () => pickN(MATCH_SETS, 3).map((set, i) => matchRound(set, S.cards)) },
   { id: 'count', name: 'Count & add', icon: '🔢', color: '#FFF1BF', intro: "Let's count together!", make: () => [countRound(), addRound(), subRound()] },
   { id: 'abc', name: 'ABC & spelling', icon: '✏️', color: '#ECE2FF', make: () => [letterRound(), spellRound(), traceRound()] },
   { id: 'zh', name: 'Chinese writing 寫字', sayName: '寫中文', zh: true, icon: '🖌️', color: '#FCE4D2', make: hanziRounds }
@@ -1253,6 +1255,7 @@ function settings() {
     <div>Answer choices${seg('choices', [[2, '2'], [3, '3'], [4, '4']])}</div>
     ${chk('tapWords', 'Tap any word to hear it', 'Words under answer pictures speak when tapped; tap the picture to answer.')}
     ${chk('textFirst', 'Text first', 'Big words under every picture, and each sentence lights up as it is read.')}
+    <div>Memory match cards${seg('cards', [[4, '4'], [6, '6'], [8, '8'], [10, '10']])}</div>
     <h3>Games to show</h3>
     ${GAMES.map(g => `<label class="chk"><input type="checkbox" data-show="${g.id}" ${S.hide.includes(g.id) ? '' : 'checked'}><span>${g.icon} ${g.name}</span></label>`).join('')}
     <h3>Feelings photos</h3>
