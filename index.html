@@ -708,10 +708,10 @@ const SORT_SETS = [
     items: [['🐄', 'cow', 'a'], ['🐖', 'pig', 'a'], ['🐑', 'sheep', 'a'], ['🐔', 'chicken', 'a'], ['🦁', 'lion', 'b'], ['🐘', 'elephant', 'b'], ['🦒', 'giraffe', 'b'], ['🐒', 'monkey', 'b']] },
   { a: ['sky', 'In the sky', 'Some things fly in the sky.', 'flies in the sky'], b: ['road', 'On the road', 'Some things go on the road.', 'goes on the road'],
     items: [['✈️', 'airplane', 'a'], ['🚁', 'helicopter', 'a'], ['🎈', 'balloon', 'a'], ['🚗', 'car', 'b'], ['🚌', 'bus', 'b'], ['🚒', 'fire truck', 'b'], ['🚲', 'bike', 'b']] },
-  { a: ['fruit', 'Fruits', 'Fruits go to the fruit tree.', 'is a fruit'], b: ['veg', 'Vegetables', 'Vegetables go to the garden.', 'is a vegetable'],
-    items: [['🍎', 'apple', 'a'], ['🍌', 'banana', 'a'], ['🍓', 'strawberry', 'a'], ['🍇', 'grapes', 'a'], ['🥕', 'carrot', 'b'], ['🥦', 'broccoli', 'b'], ['🌽', 'corn', 'b'], ['🥒', 'cucumber', 'b']] },
-  { a: ['hot', 'Hot day', 'Some things are for a hot day.', 'is for a hot day'], b: ['cold', 'Cold day', 'Some things are for a cold day.', 'is for a cold day'],
-    items: [['🩳', 'shorts', 'a'], ['🕶️', 'sunglasses', 'a'], ['🍦', 'ice cream', 'a'], ['👒', 'sun hat', 'a'], ['🧣', 'scarf', 'b'], ['🧤', 'mittens', 'b'], ['⛄', 'snowman', 'b'], ['🧥', 'coat', 'b']] }
+  { a: ['fruit', 'Fruits', 'Fruits go to the fruit tree.', 'is a fruit', 'are fruits'], b: ['veg', 'Vegetables', 'Vegetables go to the garden.', 'is a vegetable'],
+    items: [['🍎', 'apple', 'a'], ['🍌', 'banana', 'a'], ['🍓', 'strawberry', 'a'], ['🍇', 'grapes', 'a', 1], ['🥕', 'carrot', 'b'], ['🥦', 'broccoli', 'b'], ['🌽', 'corn', 'b'], ['🥒', 'cucumber', 'b']] },
+  { a: ['hot', 'Hot day', 'Some things are for a hot day.', 'is for a hot day', 'are for a hot day'], b: ['cold', 'Cold day', 'Some things are for a cold day.', 'is for a cold day', 'are for a cold day'],
+    items: [['🩳', 'shorts', 'a', 1], ['🕶️', 'sunglasses', 'a', 1], ['🍦', 'ice cream', 'a'], ['👒', 'sun hat', 'a'], ['🧣', 'scarf', 'b'], ['🧤', 'mittens', 'b', 1], ['⛄', 'snowman', 'b'], ['🧥', 'coat', 'b']] }
 ];
 // 2 + 2 things to sort (1 + 1 when a grown-up picked 2 answer choices).
 const sortRound = set => {
@@ -1280,7 +1280,7 @@ ROUND.sort = async (r, my) => {
       roundMiss.push(it[1]); el.classList.remove('wrong'); void el.offsetWidth; el.classList.add('wrong');
       const z = it[2] === 'a' ? A : B;
       if (S.errorless) zones.find(zz => zz.dataset.z === it[2]).classList.add('glow');
-      await say(`The ${it[1]} ${z[3]}.`);
+      await say(`The ${it[1]} ${(it[3] && z[4]) || z[3]}.`);
       if (m === flow) zones.forEach(zz => zz.classList.remove('glow'));
     }
   };
