@@ -300,29 +300,44 @@ function cantoNote() {
 // Spoken-only fixes: "A train" is read "uh train", "T. rex" gets a full stop after the T, "&" may be read "ampersand".
 // (Words with two pronunciations, like live, wind, close and does, are avoided in the wording instead.)
 const SAYFIX = [[/\bA train/g, 'ay train'], [/\bT\. ?rex\b/gi, 'T rex'], [/\s*&\s*/g, ' and ']];
-let hushN = 0;
-function sayOne(text, lang) {
+let hushN = 0, cancelAt = 0, zhTry = 0;
+// iPhone Safari drops a sentence that starts right after cancel(), and may list a voice that never starts.
+// So: wait a moment after a cancel, and if a sentence never starts, try again (Chinese: by language, then Mandarin;
+// English: the phone's default voice).
+function sayOne(text, lang, attempt = 0) {
   if (!S.sound || !synth) return sleep(500 + text.length * 60);
   return new Promise(res => {
-    let done = false;
-    const fin = () => { if (!done) { done = true; clearTimeout(t); res(); } };
-    const u = new SpeechSynthesisUtterance(text);
-    // zhTry: 0 = Cantonese voice, 1 = ask for zh-HK by language only, 2 = any Chinese voice (Mandarin).
-    const v = lang ? (zhTry === 0 ? cantoVoice() || zhVoice() : zhTry === 2 ? zhVoice() : null) : enVoice();
-    if (v) u.voice = v;
-    u.lang = (v && v.lang) || lang || 'en-US';
-    let started = false; u.onstart = () => { started = true; };
-    u.rate = (lang ? Math.min(S.rate, 0.48) : S.rate) * (S.quiet ? 0.9 : 1);
-    u.pitch = S.quiet ? 0.95 : 1.05;
-    u.volume = S.quiet ? 0.8 : 1;
-    const t = setTimeout(fin, 2500 + text.length * 110 / S.rate);
-    // Some iPhones list a voice that is not fully downloaded: it ends at once without a sound.
-    const end = () => { if (lang && !started && !done && zhTry < 2) { zhTry++; clearTimeout(t); done = true; sayOne(text, lang).then(res); } else fin(); };
-    u.onend = end; u.onerror = end;
-    synth.speak(u);
+    let done = false, started = false;
+    const me = hushN;
+    const fin = () => { if (!done) { done = true; clearTimeout(t); clearTimeout(w); res(); } };
+    const retry = () => {
+      if (done) return; done = true; clearTimeout(t); clearTimeout(w);
+      if (lang) zhTry = Math.min(2, zhTry + 1);
+      sayOne(text, lang, attempt + 1).then(res);
+    };
+    const go = () => {
+      if (done || me !== hushN) return fin();
+      const u = new SpeechSynthesisUtterance(text);
+      const v = lang ? (zhTry === 0 ? cantoVoice() || zhVoice() : zhTry === 2 ? zhVoice() : null) : (attempt ? null : enVoice());
+      if (v) u.voice = v;
+      u.lang = (v && v.lang) || lang || 'en-US';
+      u.rate = (lang ? Math.min(S.rate, 0.48) : S.rate) * (S.quiet ? 0.9 : 1);
+      u.pitch = S.quiet ? 0.95 : 1.05;
+      u.volume = S.quiet ? 0.8 : 1;
+      u.onstart = () => { started = true; };
+      u.onend = u.onerror = () => { if (!started && attempt < 2 && me === hushN) retry(); else fin(); };
+      sayOne.last = u;   // keep a reference, or Safari may drop the end event
+      try { synth.resume(); } catch (e) {}
+      synth.speak(u);
+    };
+    const t = setTimeout(fin, 3000 + text.length * 110 / S.rate);
+    const w = setTimeout(() => { if (!started && !done && attempt < 2 && me === hushN) { cancelNow(); retry(); } }, 2000);
+    const gap = 250 - (Date.now() - cancelAt);
+    gap > 0 ? setTimeout(go, gap) : go();
   });
 }
-let zhTry = 0;
+function cancelNow() { try { synth && synth.cancel(); } catch (e) {} cancelAt = Date.now(); }
+
 const zhList = () => voices().filter(v => /^(zh|yue)/i.test(v.lang)).map(v => v.name + ' (' + v.lang + ')').join(', ') || 'none';
 async function say(text, lang) {
   // When the text is what the bubble shows, highlight each sentence as it is read (read-along).
@@ -340,7 +355,15 @@ async function say(text, lang) {
     if (me !== hushN) return;
   }
 }
-const hush = () => { hushN++; try { synth && synth.cancel(); } catch (e) {} };
+const hush = () => { hushN++; if (synth && (synth.speaking || synth.pending)) cancelNow(); };
+// iPhone only lets a page speak after speech has started inside a tap. Do that on the first tap, silently.
+let unlocked = false;
+const unlock = () => {
+  if (unlocked || !synth) return; unlocked = true;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } catch (e) {}
+  audio();
+};
+['touchend', 'click'].forEach(ev => document.addEventListener(ev, unlock, true));
 // Letter names to speak. Lowercase, so the voice says "B" and not "capital B"; a lone "a" is read as "uh", so A is spelled out.
 const LN = Object.fromEntries([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(L => [L, L.toLowerCase()])); LN.A = 'ay';
 
