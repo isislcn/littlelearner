@@ -14,7 +14,28 @@ Each game has 3 rounds, up to 4 big picture choices, and one right answer. Every
 | ABC & spelling | Letters, spelling words up to 6 letters, writing letters with numbered strokes and arrows |
 | Chinese writing 寫字 | Traditional characters of 5 strokes or fewer, all spoken in Cantonese: watch each numbered stroke with arrows, then write it |
 
-It is a plain static site (no build step): `index.html`, `manifest.webmanifest`, `sw.js` (offline cache), `icons/`, `vendor/`.
+It is a plain static site (no build step): `index.html`, `manifest.webmanifest`, `sw.js` (offline cache), `icons/`, `vendor/`, and `social-preview.png` (the picture shown when the link is shared).
+
+## Support for children with autism, ADHD or hyperlexia
+
+Grown-ups: press and hold ⚙️ on the home page. Everything is saved only on the phone.
+
+| Setting | What it does | Default |
+|---|---|---|
+| “First, then” picture strip | Shows each round at the top, then the star at the end | On |
+| Same rounds every time | Turns off the random order (Chinese writing stays on the same characters) | Off |
+| Quiet mode | No chimes or motion, plain colors, a softer voice | Off |
+| Waiting bar | A bar fills up while the child waits | Off |
+| Movement break | Jump, stretch or breathe between games | Off |
+| Rounds per game | 2 or 3 | 3 |
+| Simple, literal language | Short sentences with names, no sound words or idioms | On |
+| Errorless learning | After one wrong tap, the other answers fade and the right one glows | Off |
+| Answer choices | 2, 3 or 4 | 4 |
+| Tap any word to hear it | Words in the question and under answers speak when tapped | On |
+| Text first | Big words under every picture; each sentence lights up as it is read | Off |
+| Games to show | Hide games from the home page | All shown |
+| Feelings photos | Add real faces for happy, sad, angry, scared, surprised, sleepy; the Feelings game uses them | — |
+| Progress log | Rounds by game, questions missed most, recent rounds; can be cleared | — |
 
 ## Put it on GitHub Pages
 
@@ -25,6 +46,7 @@ It is a plain static site (no build step): `index.html`, `manifest.webmanifest`,
    ```
 2. On GitHub: **Settings › Pages › Build and deployment › Source: Deploy from a branch**, branch **main**, folder **/ (root)**, then Save.
 3. After a minute the site is live at `https://YOUR-NAME.github.io/little-learners/`.
+4. For the repository's own preview card: **Settings › General › Social preview › Edit**, upload `social-preview.png`.
 
 ## Add it to the iPhone home screen
 
