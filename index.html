@@ -137,6 +137,8 @@ canvas{display:block;touch-action:none}
 .fr{background:#fff;border:3px solid var(--line);transform:rotateY(180deg)}
 .mc.got .fr{border-color:var(--good);background:#EEF9F0}
 
+.vnote{margin:0 16px;font-size:15px;line-height:1.3;color:#8A5A3C;background:#FFF3E6;border-radius:14px;padding:8px 12px;text-align:center}
+
 /* End */
 .end{background:var(--tint);align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
 .trophy{font-size:120px;line-height:1;animation:bob 3s ease-in-out infinite}
@@ -199,7 +201,17 @@ function enVoice() {
     ['Ava', 'Samantha', 'Allison', 'Susan', 'Zoe', 'Nicky', 'Evan'].map(n => vs.find(v => v.name.startsWith(n))).find(Boolean) || vs[0];
 }
 // Cantonese (Hong Kong) voice, e.g. "Sinji" on iPhone. If none is found, the lang tag alone still asks the phone for Cantonese.
-const zhVoice = () => voices().find(v => /^(zh[-_]HK|yue)/i.test(v.lang));
+const cantoVoice = () => voices().find(v => /^(zh[-_]HK|yue)/i.test(v.lang));
+// Cantonese if the phone has it. Otherwise any Chinese voice, so the game is never silent:
+// with no Chinese voice the phone uses an English voice, which skips Chinese characters.
+const zhVoice = () => cantoVoice() || voices().find(v => /^zh[-_]TW/i.test(v.lang)) || voices().find(v => /^zh/i.test(v.lang));
+// A note for grown-ups when Cantonese is missing (empty when it is installed, or before voices load).
+function cantoNote() {
+  if (!synth || !voices().length || cantoVoice()) return '';
+  return zhVoice()
+    ? 'No Cantonese voice on this phone, so Mandarin is used. Grown-ups: add one in Settings › Accessibility › Spoken Content › Voices › Chinese (Hong Kong).'
+    : 'No Chinese voice on this phone. Grown-ups: add one in Settings › Accessibility › Spoken Content › Voices › Chinese (Hong Kong).';
+}
 
 // Speak text one sentence at a time, with a 0.4 s pause after each sentence.
 // Resolves when finished, or as soon as hush() is called.
@@ -212,7 +224,7 @@ function sayOne(text, lang) {
     const u = new SpeechSynthesisUtterance(text);
     const v = lang ? zhVoice() : enVoice();
     if (v) u.voice = v;
-    u.lang = lang || (v && v.lang) || 'en-US';
+    u.lang = (v && v.lang) || lang || 'en-US';
     u.rate = lang ? Math.min(S.rate, 0.48) : S.rate;
     u.pitch = 1.05;
     u.onend = fin; u.onerror = fin;
@@ -496,7 +508,7 @@ async function start(g) {
   if (my === flow) play();
 }
 
-function setMode(m) { $('#scene').onclick = null; $('#game').className = 'screen game ' + m; $('#choices').className = 'choices'; $('#choices').innerHTML = ''; }
+function setMode(m) { $('#scene').onclick = null; document.querySelectorAll('.vnote').forEach(n => n.remove()); $('#game').className = 'screen game ' + m; $('#choices').className = 'choices'; $('#choices').innerHTML = ''; }
 function dots() { [0, 1, 2].forEach(i => { const d = $('#d' + i); d.className = 'dot' + (i < G.i ? ' done' : i === G.i ? ' now' : ''); d.textContent = i < G.i ? '⭐' : ''; }); }
 const bubble = (t, html) => { const b = $('#bubble'); if (html) b.innerHTML = `<span>${t}</span>`; else b.innerHTML = '<span>' + t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/^(WHO|WHAT|WHERE|WHEN|HOW|WHY)\b|\b(NOT)\b/g, m => `<span class="qw">${m}</span>`) + '</span>'; };
 
@@ -814,6 +826,7 @@ ROUND.hanzi = async (r, my) => {
   scene.innerHTML = `<div class="hzpic">${pic(r.e)}</div><div class="tbox hz" id="hzbox"><svg id="grid"></svg><div id="hw"></div><svg id="nums"></svg></div>`;
   box.className = 'choices tools';
   box.innerHTML = `<button class="tool" id="watch">👀 再睇一次</button><button class="tool" id="clr">↺ 重新寫</button>`;
+  if (cantoNote()) box.insertAdjacentHTML('beforebegin', `<p class="vnote">${cantoNote()}</p>`);
   await frame();
   const bx = scene.getBoundingClientRect(), pb = scene.querySelector('.hzpic').getBoundingClientRect();
   const s = Math.max(180, Math.floor(Math.min(bx.width - 40, bx.height - pb.height - 34, 360)));
@@ -928,7 +941,7 @@ function settings() {
     <label class="chk"><input type="checkbox" id="snd" ${S.sound ? 'checked' : ''}> Voice and sounds on</label>
     <button class="pbtn" id="test">▶ Test the voice</button>
     <p class="note">No phone includes a New York–accent voice, so pick the US English voice you like best. For a warmer voice: iPhone Settings › Accessibility › Spoken Content › Voices › English, then download an “Enhanced” or “Premium” voice. It will show up here. If you hear nothing, check the ringer switch and volume.</p>
-    <p class="note">Chinese is spoken in Cantonese. ${zhVoice() ? `Cantonese voice found: ${zhVoice().name.replace(/</g, '&lt;')}.` : 'No Cantonese voice found yet: on iPhone go to Settings › Accessibility › Spoken Content › Voices › Chinese (Hong Kong) and download one (for example Sinji).'}</p>
+    <p class="note">Chinese is spoken in Cantonese. ${cantoVoice() ? `Cantonese voice found: ${cantoVoice().name.replace(/</g, '&lt;')}.` : `No Cantonese voice found${zhVoice() ? ', so Mandarin is used for now' : ''}. On iPhone go to Settings › Accessibility › Spoken Content › Voices › Chinese (Hong Kong), download one (for example Sinji), then reopen this app.`}</p>
     <button class="pbtn" id="testzh">▶ Test Cantonese</button>
     <button class="pbtn main" id="close">Done</button></div>`;
   document.body.appendChild(el);
