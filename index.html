@@ -354,6 +354,8 @@ function sayOne(text, lang, attempt = 0) {
 }
 function cancelNow() { try { synth && synth.cancel(); } catch (e) {} cancelAt = Date.now(); }
 
+// For the sound test: which iPhone system, and whether it runs from the home-screen icon.
+const stInfo = () => { const m = navigator.userAgent.match(/OS (\d+)[._](\d+)/); return `${m ? 'iOS ' + m[1] + '.' + m[2] : 'not iPhone'}, ${matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'home-screen app' : 'browser tab'}, ${synth ? voices().length + ' voices' : 'no speech'}.`; };
 const zhList = () => voices().filter(v => /^(zh|yue)/i.test(v.lang)).map(v => v.name + ' (' + v.lang + ')').join(', ') || 'none';
 async function say(text, lang) {
   // When the text is what the bubble shows, highlight each sentence as it is read (read-along).
@@ -398,7 +400,8 @@ const SVG = {
   police: `<rect x="14" y="36" width="72" height="54" rx="4" fill="#DCE7F4"/><path d="M6 38 L50 14 L94 38Z" fill="#2E5C9A"/><rect x="44" y="5" width="12" height="9" rx="4" fill="#5B9BE8"/><circle cx="50" cy="29" r="5" fill="#F2C94C"/><rect x="18" y="42" width="64" height="13" rx="3" fill="#2E5C9A"/><text x="50" y="49" font-size="9.5" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central" font-family="Helvetica,Arial,sans-serif">POLICE</text><rect x="22" y="62" width="14" height="12" rx="2" fill="#9CC3E6"/><rect x="64" y="62" width="14" height="12" rx="2" fill="#9CC3E6"/><rect x="42" y="64" width="16" height="26" rx="2" fill="#2E5C9A"/>`,
   swing: `<path d="M12 94 L28 14 M88 94 L72 14" stroke="#C76B3E" stroke-width="7" stroke-linecap="round"/><path d="M20 16 H80" stroke="#A85A33" stroke-width="8" stroke-linecap="round"/><path d="M40 18 V68 M60 18 V68" stroke="#7A7590" stroke-width="3"/><rect x="33" y="66" width="34" height="8" rx="4" fill="#E85D75"/>`,
   climb: `<g stroke="#4F8FD9" stroke-width="6" stroke-linecap="round"><path d="M16 94 V24 M50 94 V24 M84 94 V24"/></g><g stroke="#F2B84B" stroke-width="5" stroke-linecap="round"><path d="M16 24 H84 M16 46 H84 M16 68 H84 M16 90 H84"/></g>`,
-  fire: `<rect x="40" y="8" width="20" height="16" rx="2" fill="#B83A31"/><circle cx="50" cy="17" r="4.5" fill="#F2C94C"/><rect x="8" y="24" width="84" height="66" rx="4" fill="#E8574B"/><rect x="8" y="24" width="84" height="14" rx="4" fill="#B83A31"/><text x="50" y="31.5" font-size="9.5" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central" font-family="Helvetica,Arial,sans-serif">FIRE STATION</text><g fill="#F7E8D6"><rect x="16" y="46" width="30" height="44" rx="2"/><rect x="54" y="46" width="30" height="44" rx="2"/></g><g stroke="#E2CDB4" stroke-width="2"><path d="M16 56h30M16 66h30M16 76h30M54 56h30M54 66h30M54 76h30"/></g>`
+  fire: `<rect x="40" y="8" width="20" height="16" rx="2" fill="#B83A31"/><circle cx="50" cy="17" r="4.5" fill="#F2C94C"/><rect x="8" y="24" width="84" height="66" rx="4" fill="#E8574B"/><rect x="8" y="24" width="84" height="14" rx="4" fill="#B83A31"/><text x="50" y="31.5" font-size="9.5" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central" font-family="Helvetica,Arial,sans-serif">FIRE STATION</text><g fill="#F7E8D6"><rect x="16" y="46" width="30" height="44" rx="2"/><rect x="54" y="46" width="30" height="44" rx="2"/></g><g stroke="#E2CDB4" stroke-width="2"><path d="M16 56h30M16 66h30M16 76h30M54 56h30M54 66h30M54 76h30"/></g>`,
+  xylo: `<g transform="translate(-6 -6) scale(1.1)"><g transform="rotate(-8 50 55)"><rect x="10" y="40" width="80" height="6" rx="3" fill="#A86E3E"/><rect x="10" y="66" width="80" height="6" rx="3" fill="#A86E3E"/>${['#E8574B','#F2994A','#F2C94C','#6FBF73','#4F8FD9','#8E6BC4'].map((c,i)=>`<rect x="${14+i*12.4}" y="${30+i*2.5}" width="10" height="${52-i*5}" rx="3" fill="${c}"/><circle cx="${19+i*12.4}" cy="${43+i*1.5}" r="1.6" fill="#fff" opacity=".8"/>`).join('')}</g><path d="M30 92 L48 70" stroke="#8B5A2B" stroke-width="3" stroke-linecap="round"/><circle cx="49" cy="68" r="5" fill="#E8574B"/><path d="M78 94 L66 72" stroke="#8B5A2B" stroke-width="3" stroke-linecap="round"/><circle cx="65" cy="70" r="5" fill="#4F8FD9"/></g>`
 };
 function pic(p) {
   const [k, ...r] = String(p).split(':');
@@ -584,8 +587,7 @@ const OPP = [
   ['🐇', 'fast', 'rabbit', '🐢', 'slow', [['🚀', 'rocket'], ['🏎️', 'race car'], ['🐆', 'cheetah']], 'The rabbit is'],
   ['😄', 'happy', 'face', '😢', 'sad', [['😊', 'smiling'], ['😆', 'laughing'], ['🥰', 'loving']], 'This face is'],
   ['🥁', 'loud', 'drum', '🤫', 'quiet', [['📯', 'horn'], ['🎺', 'trumpet'], ['🚨', 'siren']], 'The drum is'],
-  ['🦒', 'tall', 'giraffe', 'sm:🐁', 'short', [['🦒', 'giraffe'], ['🌴', 'palm tree'], ['🗽', 'Statue of Liberty']], 'The giraffe is'],
-  ['😃', 'awake', 'boy', '😴', 'asleep', [['😄', 'happy'], ['🤩', 'excited'], ['😃', 'smiling']], 'This boy is']
+  ['🦒', 'tall', 'giraffe', 'sm:🐁', 'short', [['🌲', 'tree'], ['🌴', 'palm tree'], ['🗽', 'Statue of Liberty']], 'The giraffe is'],
 ];
 
 // 5. Count & add
@@ -623,8 +625,8 @@ const MATCH_SETS = [
 function matchRound(set, n) { return { type: 'match', items: pickN(set, n / 2) }; }
 
 // 6. ABC & 中文
-const ABC = [['A', '🍎', 'apple'], ['B', '🚌', 'bus'], ['C', '🐱', 'cat'], ['D', '🦖', 'dinosaur'], ['E', '🥚', 'egg'], ['F', '🐟', 'fish'], ['G', '🍇', 'grapes'], ['H', '🏠', 'house'], ['I', '🍦', 'ice cream'], ['J', '🧃', 'juice'], ['K', '🪁', 'kite'], ['L', '🦁', 'lion'], ['M', '🌕', 'moon'], ['N', '🪺', 'nest'], ['O', '🐙', 'octopus'], ['P', '🐷', 'pig'], ['Q', '👑', 'queen'], ['R', '🚀', 'rocket'], ['S', '☀️', 'sun'], ['T', '🚂', 'train'], ['U', '☂️', 'umbrella'], ['V', '🎻', 'violin'], ['W', '🐳', 'whale'], ['Y', '🪀', 'yo-yo'], ['Z', '🦓', 'zebra']];
-const WORDS = [['CAT', '🐱'], ['DOG', '🐶'], ['SUN', '☀️'], ['BUS', '🚌'], ['PIG', '🐷'], ['BEE', '🐝'], ['FISH', '🐟'], ['MOON', '🌕'], ['STAR', '⭐'], ['CAKE', '🎂'], ['FROG', '🐸'], ['DUCK', '🦆'], ['TRAIN', '🚆'], ['APPLE', '🍎'], ['ROBOT', '🤖'], ['TIGER', '🐯'], ['ROCKET', '🚀'], ['FLOWER', '🌸'], ['BANANA', '🍌'], ['PLANET', '🪐'], ['TURTLE', '🐢']];
+const ABC = [['A', '🍎', 'apple'], ['B', '🚌', 'bus'], ['C', '🐱', 'cat'], ['D', '🦖', 'dinosaur'], ['E', '🥚', 'egg'], ['F', '🐟', 'fish'], ['G', '🍇', 'grapes'], ['H', '🏠', 'house'], ['I', '🍦', 'ice cream'], ['J', '🧃', 'juice'], ['K', '🪁', 'kite'], ['L', '🦁', 'lion'], ['M', '🌕', 'moon'], ['N', '🪺', 'nest'], ['O', '🐙', 'octopus'], ['P', '🐷', 'pig'], ['Q', '👑', 'queen'], ['R', '🚀', 'rocket'], ['S', '☀️', 'sun'], ['T', '🚂', 'train'], ['U', '☂️', 'umbrella'], ['V', '🎻', 'violin'], ['W', '🐳', 'whale'], ['X', '🩻', 'x-ray'], ['X', 'svg:xylo', 'xylophone'], ['Y', '🪀', 'yo-yo'], ['Z', '🦓', 'zebra']];
+const WORDS = [['CAT', '🐱'], ['DOG', '🐶'], ['SUN', '☀️'], ['BUS', '🚌'], ['PIG', '🐷'], ['BEE', '🐝'], ['FISH', '🐟'], ['MOON', '🌕'], ['STAR', '⭐'], ['CAKE', '🎂'], ['FROG', '🐸'], ['DUCK', '🦆'], ['TRAIN', '🚆'], ['APPLE', '🍎'], ['ROBOT', '🤖'], ['TIGER', '🐯'], ['ROCKET', '🚀'], ['FLOWER', '🌸'], ['BANANA', '🍌'], ['PLANET', '🪐'], ['TURTLE', '🐢'], ['FOX', '🦊'], ['BOX', '📦']];
 // Chinese writing: characters of 5 strokes or fewer, simplest first. [character, Jyutping (Cantonese), English, picture]
 const HANZI = [['一', 'jat1', 'one', '1️⃣'], ['二', 'ji6', 'two', '2️⃣'], ['三', 'saam1', 'three', '3️⃣'], ['十', 'sap6', 'ten', '🔟'], ['人', 'jan4', 'person', '🧍🏻'], ['八', 'baat3', 'eight', '8️⃣'],
   ['七', 'cat1', 'seven', '7️⃣'], ['九', 'gau2', 'nine', '9️⃣'], ['大', 'daai6', 'big', 'svg:big'], ['小', 'siu2', 'small', 'svg:small'], ['山', 'saan1', 'mountain', '⛰️'], ['口', 'hau2', 'mouth', '👄'],
@@ -1084,6 +1086,7 @@ const LETTERS = {
   V: ['M24 15 L50 85', 'M50 85 L76 15'],
   W: ['M16 15 L33 85', 'M33 85 L50 32', 'M50 32 L67 85', 'M67 85 L84 15'],
   Y: ['M27 15 L50 50', 'M73 15 L50 50', 'M50 50 V85'],
+  X: ['M27 15 L73 85', 'M73 15 L27 85'],
   Z: ['M27 15 H73', 'M73 15 L27 85', 'M27 85 H73']
 };
 // English letter writing: watch the numbered strokes with arrows, then trace with a finger.
@@ -1372,6 +1375,11 @@ function settings() {
     <p class="note">For a warmer English voice: iPhone Settings › Accessibility › Read & Speak (older iPhones: Spoken Content) › Voices › English, download an “Enhanced” voice. ${cantoVoice() ? `Cantonese voice found: ${esc(cantoVoice().name)}.` : `No Cantonese voice found${zhVoice() ? ', so Mandarin is used for now' : ''}. Add one in Settings › Accessibility › Read & Speak (older iPhones: Spoken Content) › Voices › Chinese (Hong Kong), then reopen this app.`} No sound? Check the ringer switch and volume.</p>
     <p class="note">Chinese voices this app can use: ${esc(zhList())}.</p>
     <p class="note" id="vdiag">Speech check: ${synth ? 'supported' : 'NOT supported in this browser'}, ${voices().length} voices, sound ${S.sound ? 'on' : 'OFF'}, last sentence: ${esc(lastSpeech)}.</p>
+    <h3>Sound test</h3>
+    <p class="note">No sound on this phone? Turn the silent switch off and the volume up, then tap each test. Note which numbers you hear.</p>
+    <div class="two"><button class="pbtn" data-st="1">1 🔔 Beep</button><button class="pbtn" data-st="2">2 🗣️ Phone voice</button></div>
+    <div class="two"><button class="pbtn" data-st="3">3 🗣️ Voice, other mode</button><button class="pbtn" data-st="4">4 🎵 Recorded voice</button></div>
+    <p class="note" id="stres">${esc(stInfo())}</p>
     <h3>Calm and routine</h3>
     ${chk('strip', '“First, then” picture strip', 'Shows each round at the top, then the star at the end.')}
     ${chk('fixed', 'Same rounds every time', 'Turns off the random order. Chinese writing stays on the same characters.')}
@@ -1414,6 +1422,22 @@ function settings() {
     const diag = () => setTimeout(() => { const d = panel.querySelector('#vdiag'); if (d) d.textContent = `Speech check: ${synth ? 'supported' : 'NOT supported in this browser'}, ${voices().length} voices, sound ${S.sound ? 'on' : 'OFF'}, last sentence: ${lastSpeech}.`; }, 2500);
     const soundOn = () => { if (!S.sound) { S.sound = true; saveS(); const c = panel.querySelector('[data-k=sound]'); if (c) c.checked = true; } };
     panel.querySelector('#test').onclick = () => { soundOn(); audio(); hush(); say("Hi there! Let's play a game. You're doing great!"); diag(); };
+    const stOut = panel.querySelector('#stres'), stLog = {};
+    const stShow = (n, m) => { stLog[n] = m; stOut.textContent = stInfo() + ' ' + Object.entries(stLog).map(([k, v]) => `Test ${k}: ${v}.`).join(' '); };
+    panel.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
+      const n = +b.dataset.st; soundOn(); hush();
+      if (n === 1) { try { audio(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 660; g.gain.value = .2; o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + .5); stShow(1, 'played, audio ' + ac.state); } catch (e) { stShow(1, 'failed ' + e.name); } return; }
+      if (n === 4) { const a = new Audio('audio/test-en.m4a'); a.play().then(() => stShow(4, 'playing'), e => stShow(4, 'blocked ' + e.name)); a.onended = () => stShow(4, 'finished'); return; }
+      try { if (navigator.audioSession) navigator.audioSession.type = n === 3 ? 'auto' : 'playback'; } catch (e) {}
+      if (!synth) return stShow(n, 'no speech in this browser');
+      const u = new SpeechSynthesisUtterance(n === 3 ? 'This is test three.' : 'This is test two.');
+      u.lang = 'en-US'; u.rate = .7; let ok = false;
+      u.onstart = () => { ok = true; stShow(n, 'voice started'); };
+      u.onend = () => stShow(n, ok ? 'voice finished' : 'ended, never started');
+      u.onerror = e => stShow(n, 'error ' + (e.error || '?'));
+      sayOne.last = u; stShow(n, 'sent'); synth.speak(u);
+      setTimeout(() => { if (!ok && stLog[n] === 'sent') stShow(n, 'never started' + (synth.speaking ? ' (phone says speaking)' : '')); }, 3000);
+    });
     panel.querySelector('#testzh').onclick = () => { soundOn(); audio(); hush(); say('你好，一，二，三', 'zh-HK'); diag(); };
     panel.querySelector('#log').onclick = logView;
     panel.querySelector('#close').onclick = close;
