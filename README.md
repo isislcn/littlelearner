@@ -1,7 +1,13 @@
 # Little Learners
 
-Eight gentle learning mini games for 3–4 year olds, made for an iPhone home screen.
-Each game has 3 rounds, up to 4 big picture choices, and one right answer. Everything is spoken slowly, with a short pause after each sentence.
+Gentle learning games for 3–4 year olds, made for an iPhone home screen. The home page has four worlds:
+
+- **Play & learn**: the nine learning games below. Each has 3 rounds, up to 4 big picture choices, and one right answer.
+- **Build (Monster Fruit Farm)**: a farm map with five dotted spots (train track, race track, bridge, barn, castle). Look at the model, then put each piece on its glowing outline; the finished build appears on the farm. The **carrot house** is block building: copy a picture of 3 blocks, then 4, then 5 (two wins move up a level).
+- **My Day**: step-by-step pretend play: café (drink, treat, pay, eat), ice cream (cone or cup, two flavors, topping), baby bath (soap, hair, rinse, towel, dress), airport (pack, ticket, bag, fly), supermarket (find the 3 things on the list, pay), and **Places & parties** (fire station, winter, Lunar New Year, beach, under the sea, Halloween: tap to fill the place).
+- **Draw & color**: three rounds: trace a long path so the letters climb to the top, draw a shape (a round coconut or a square window), then color the picture with crayons.
+
+Everything is spoken slowly, with a short pause after each sentence.
 
 | Game | Learns |
 |---|---|
@@ -15,7 +21,7 @@ Each game has 3 rounds, up to 4 big picture choices, and one right answer. Every
 | ABC & spelling | Letters, spelling words up to 6 letters, writing letters with numbered strokes and arrows |
 | Chinese writing 寫字 | Traditional characters of 5 strokes or fewer, all spoken in Cantonese: watch each numbered stroke with arrows, then write it |
 
-It is a plain static site (no build step): `index.html`, `manifest.webmanifest`, `sw.js` (offline cache), `icons/`, `vendor/`, and `social-preview.png` (the picture shown when the link is shared).
+It is a plain static site (no build step): `index.html`, `worlds.js` (the Build, My Day and Draw worlds), `art.js` (their drawings), `manifest.webmanifest`, `sw.js` (offline cache), `icons/`, `vendor/`, and `social-preview.png` (the picture shown when the link is shared).
 
 ## Support for children with autism, ADHD or hyperlexia
 
@@ -35,7 +41,9 @@ Grown-ups: press and hold ⚙️ on the home page. Everything is saved only on t
 | Answer choices | 2, 3 or 4 | 4 |
 | Tap any word to hear it | Words in the question and under answers speak when tapped | On |
 | Text first | Big words under every picture; each sentence lights up as it is read | Off |
-| Games to show | Hide games from the home page | All shown |
+| Games to show | Hide games from Play & learn | All shown |
+| Worlds to show | Hide Build, My Day or Draw & color from the home page | All shown |
+| Carrot house blocks | Start block building with 3, 4 or 5 blocks | 3 |
 | Feelings photos | Add real faces for happy, sad, angry, scared, surprised, sleepy; the Feelings game uses them | — |
 | Progress log | Rounds by game, questions missed most, recent rounds; can be cleared | — |
 

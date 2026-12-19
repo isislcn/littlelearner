@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>Little Learners</title>
-<meta name="claude:search" content="Little Learners is a set of eight gentle learning mini games for 3 to 4 year olds, built for a phone, with calm and simple-language options for children with autism, ADHD or hyperlexia. A child picks a game, listens to a slow spoken story or question, and taps one of up to four big pictures. Games cover odd one out, story questions, feelings and greetings, mommy and baby animals and opposites, memory card matching, counting and adding, letters and spelling with numbered stroke arrows, and writing simple Chinese characters stroke by stroke with Cantonese speech. Soft pastel cards with picture emoji, like a toddler educational app.">
+<meta name="claude:search" content="Little Learners is a set of gentle learning games for 3 to 4 year olds, built for a phone, with calm and simple-language options for children with autism, ADHD or hyperlexia. Four worlds: play-and-learn picture games, building a monster fruit farm with blocks, step-by-step pretend play such as a café or baby bath, and tracing and coloring. Everything is spoken slowly; rounded cartoon pictures on soft pastel cards.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Learners">
 <meta name="theme-color" content="#FFF6E9">
-<meta name="description" content="Gentle, slow-spoken learning games for 3–4 year olds, made for the iPhone home screen.">
+<meta name="description" content="Gentle, slow-spoken learning games for 3–4 year olds: play and learn, build a monster fruit farm, pretend My Day, and draw and color. Made for the iPhone home screen.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Little Learners">
 <meta property="og:description" content="Gentle, slow-spoken learning games for 3–4 year olds: stories, feelings, counting, ABC, and Chinese writing in Cantonese.">
@@ -261,6 +261,8 @@ img.ph{width:calc(var(--s,64px)*1.2);height:calc(var(--s,64px)*1.2);object-fit:c
 <body>
 <div id="app"></div>
 <script src="vendor/hanzi-writer.min.js"></script>
+<script src="art.js"></script>
+<script src="worlds.js"></script>
 <script>
 {
 /* ---------- little helpers ---------- */
@@ -281,7 +283,7 @@ const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimatio
 let S = { rate: 0.52, voice: '', sound: true, v: 3,
   strip: true, fixed: false, quiet: false, timer: false, moveBreak: false, rounds: 3, cards: 4,   // calm and routine
   simple: true, errorless: false, choices: 4, tapWords: true, textFirst: false,         // learning help
-  hide: [] };                                                                            // games hidden from home
+  hide: [], hideW: [], blocks: 3 };                                                                            // games hidden from home
 try { const o = JSON.parse(localStorage.getItem('ll-settings') || '{}'); if (o.v !== 3) delete o.rate; Object.assign(S, o, { v: 3 }); } catch (e) {}
 const saveS = () => { try { localStorage.setItem('ll-settings', JSON.stringify(S)); } catch (e) {} };
 function applyS() { const c = document.body.classList; c.toggle('quiet', !!S.quiet); c.toggle('textfirst', !!S.textFirst); c.toggle('tapw', !!S.tapWords); }
@@ -743,16 +745,19 @@ let bubbleRaw = '', roundMiss = [], curQ = '';
 const PRAISE_ZH = ['好叻呀！', '做得好！', '好犀利呀！', '好棒呀！'];
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
-function home() {
+// Home: the four worlds (worlds.js). The learning games live in "Play & learn".
+function home() { flow++; hush(); G = null; if (window.WORLDS) return WORLDS.home(); gamesHome(true); }
+function gamesHome(top) {
   flow++; hush(); G = null;
   let list = GAMES.filter(g => !S.hide.includes(g.id)); if (!list.length) list = GAMES;
   app.innerHTML = `<div class="screen home">
-    <header class="hhead"><div><h1>Little Learners</h1><p>Pick a game!</p></div>
+    <header class="hhead">${top ? '' : '<button class="ib" id="wback" aria-label="Home">🏠</button>'}<div style="flex:1"><h1>${top ? 'Little Learners' : 'Play &amp; learn'}</h1><p>Pick a game!</p></div>
     <button class="gear" id="gear" aria-label="Grown-up settings: press and hold">⚙️</button></header>
     <div class="grid" style="grid-template-rows:repeat(${Math.ceil(list.length / 2)},minmax(0,1fr))">${list.map((g, i) => `<button class="tile" data-g="${g.id}" style="--c:${g.color};animation-delay:${i * 80}ms${list.length % 2 && i === list.length - 1 ? ';grid-column:1/-1' : ''}"><span class="ti" style="animation-delay:${i * .5}s">${g.icon}</span><span class="tn">${g.name}</span></button>`).join('')}</div>
     <p class="hint">Grown-ups: press and hold ⚙️ for settings</p></div>`;
   app.querySelectorAll('.tile').forEach(b => b.onclick = () => start(GAMES.find(g => g.id === b.dataset.g)));
   holdToOpen($('#gear'));
+  const wb = $('#wback'); if (wb) wb.onclick = home;
 }
 
 // A small picture for each round, for the "first, then" strip.
@@ -782,7 +787,7 @@ async function start(g) {
       <button class="ib" id="again" aria-label="Say it again">🔊</button></header>
     <div class="tbar" id="tbar"><i></i></div>
     <div class="bubble" id="bubble"></div><div class="scene" id="scene"></div><div class="choices" id="choices"></div></div>`;
-  $('#homeb').onclick = home;
+  $('#homeb').onclick = () => gamesHome();
   $('#again').onclick = () => { hush(); askAgain && setTimeout(askAgain, 120); };
   const my = ++flow;
   bubble(g.name);
@@ -884,7 +889,7 @@ function finish() {
   app.innerHTML = `<div class="screen end" style="--tint:${g.color}"><div class="trophy">🌟</div><h1>You did it!</h1><div class="stars">${'⭐'.repeat(G.rounds.length)}</div>
     <div class="endbtns"><button class="big" id="replay">🔁 Play again</button><button class="big" id="home2">🏠 More games</button></div></div>`;
   $('#replay').onclick = () => S.moveBreak ? moveBreak(() => start(g)) : start(g);
-  $('#home2').onclick = () => S.moveBreak ? moveBreak(home) : home();
+  $('#home2').onclick = () => S.moveBreak ? moveBreak(() => gamesHome()) : gamesHome();
   const zh = G.g.zh, my = flow;
   setTimeout(() => { if (my !== flow) return; zh ? say('嘩！你做到喇！好叻呀！', 'zh-HK') : say('Hooray! You did it! Great job!'); }, 600);
 }
@@ -1396,6 +1401,9 @@ function settings() {
     <div>Memory match cards${seg('cards', [[4, '4'], [6, '6'], [8, '8'], [10, '10']])}</div>
     <h3>Games to show</h3>
     ${GAMES.map(g => `<label class="chk"><input type="checkbox" data-show="${g.id}" ${S.hide.includes(g.id) ? '' : 'checked'}><span>${g.icon} ${g.name}</span></label>`).join('')}
+    <h3>Worlds to show</h3>
+    ${[['build', '🧱 Build (Monster Fruit Farm)'], ['myday', '🏠 My Day'], ['draw', '🖍️ Draw & color']].map(([id, n]) => `<label class="chk"><input type="checkbox" data-world="${id}" ${S.hideW.includes(id) ? '' : 'checked'}><span>${n}</span></label>`).join('')}
+    <div>Carrot house: blocks to start with${seg('blocks', [[3, '3'], [4, '4'], [5, '5']])}</div>
     <h3>Feelings photos</h3>
     <p class="note">Add a real face for each feeling (you, family, or friends making the face). The Feelings game then shows these photos instead of emoji. Photos stay only on this phone.</p>
     ${FEELINGS.map(([f, e]) => `<div class="phr"><span class="phb">${photoOf(f) ? `<img src="${photoOf(f)}" alt="${f}">` : e}</span><span>${f}</span><label class="pbtn sm">${photoOf(f) ? 'Change' : 'Add photo'}<input type="file" accept="image/*" data-ph="${f}" hidden></label>${photoOf(f) ? `<button class="pbtn sm" data-rm="${f}">Remove</button>` : ''}</div>`).join('')}
@@ -1413,6 +1421,7 @@ function settings() {
       if (S.hide.length >= GAMES.length) { S.hide = S.hide.filter(x => x !== id); i.checked = true; }   // keep at least one game
       saveS();
     });
+    panel.querySelectorAll('[data-world]').forEach(i => i.onchange = () => { const id = i.dataset.world; S.hideW = S.hideW.filter(x => x !== id); if (!i.checked) S.hideW.push(id); saveS(); });
     panel.querySelectorAll('[data-ph]').forEach(i => i.onchange = async () => {
       const f = i.files && i.files[0]; if (!f) return;
       try { localStorage.setItem('ll-photo-' + i.dataset.ph, await toPhoto(f)); main(); }
@@ -1479,6 +1488,7 @@ app.addEventListener('click', e => {
   if (/^[A-Z]$/.test(t)) t = LN[t];
   audio(); hush(); say(t, w.dataset.lang || undefined);
 }, true);
+window.LL = { say, hush, chime, fanfare, boop, audio, S, saveS, holdToOpen, settings, gamesHome };
 applyS();
 try { if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) navigator.serviceWorker.register('sw.js'); } catch (e) {}
 home();
