@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Little Learners</title>
-<meta name="claude:search" content="Little Learners is a set of seven gentle learning mini games for 3 to 4 year olds, built for a phone. A child picks a game, listens to a slow spoken story or question, and taps one of up to four big pictures. Games cover odd one out, story questions, feelings and greetings, mommy and baby animals and opposites, counting and adding, letters and spelling, and writing simple Chinese characters stroke by stroke with Cantonese speech. Soft pastel cards with picture emoji, like a toddler educational app.">
+<meta name="claude:search" content="Little Learners is a set of eight gentle learning mini games for 3 to 4 year olds, built for a phone. A child picks a game, listens to a slow spoken story or question, and taps one of up to four big pictures. Games cover odd one out, story questions, feelings and greetings, mommy and baby animals and opposites, memory card matching, counting and adding, letters and spelling with numbered stroke arrows, and writing simple Chinese characters stroke by stroke with Cantonese speech. Soft pastel cards with picture emoji, like a toddler educational app.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -27,38 +27,37 @@ h1,h2,p{margin:0}
 /* Home */
 .home{padding:14px 16px 16px;gap:14px}
 .hhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 4px 0}
-.hhead h1{font-size:34px;line-height:1.05;font-weight:800;letter-spacing:-.5px}
-.hhead p{color:var(--mute);font-size:18px;margin-top:4px}
+.hhead h1{font-size:38px;line-height:1.05;font-weight:800;letter-spacing:-.5px}
+.hhead p{color:var(--mute);font-size:22px;margin-top:4px}
 .grid{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:12px}
-.tile:last-child{grid-column:1/-1;flex-direction:row;gap:14px}
 .tile{background:var(--c);border-radius:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;box-shadow:0 6px 0 rgba(61,59,79,.08);animation:up .6s ease both}
 .tile:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(61,59,79,.08)}
-.ti{font-size:clamp(40px,7dvh,62px);line-height:1;animation:bob 4s ease-in-out infinite}
-.tn{font-weight:700;font-size:18px;line-height:1.15;text-align:center}
+.ti{font-size:clamp(48px,8dvh,72px);line-height:1;animation:bob 4s ease-in-out infinite}
+.tn{font-weight:800;font-size:22px;line-height:1.15;text-align:center}
 .gear{width:52px;height:52px;border-radius:50%;background:#fff;font-size:24px;box-shadow:0 3px 0 var(--line);opacity:.7;position:relative}
 .gear.hold::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:4px solid #7FA8D9;animation:ring 1s linear}
-.hint{font-size:13px;color:var(--mute);text-align:center}
+.hint{font-size:15px;color:var(--mute);text-align:center}
 
 /* Game */
 .game{background:var(--tint)}
 .bar{display:flex;align-items:center;justify-content:space-between;padding:8px 14px 4px}
 .ib{width:56px;height:56px;border-radius:50%;background:#fff;font-size:26px;box-shadow:0 4px 0 rgba(61,59,79,.08)}
 .dots{display:flex;gap:10px}
-.dot{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.7);border:3px solid rgba(61,59,79,.12);display:grid;place-items:center;font-size:18px}
+.dot{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.7);border:3px solid rgba(61,59,79,.12);display:grid;place-items:center;font-size:21px}
 .dot.now{border-color:#7FA8D9}
 .dot.done{background:#fff;border-color:#F2C14E}
-.bubble{margin:6px 16px 0;background:#fff;border-radius:24px;padding:12px 16px;min-height:66px;display:grid;place-items:center;text-align:center;font-weight:700;font-size:20px;line-height:1.25;box-shadow:0 4px 0 rgba(61,59,79,.06)}
+.bubble{margin:6px 16px 0;background:#fff;border-radius:24px;padding:12px 16px;min-height:78px;display:grid;place-items:center;text-align:center;font-weight:800;font-size:26px;line-height:1.22;box-shadow:0 4px 0 rgba(61,59,79,.06)}
 .bubble .qw{color:#D9663F}
-.bubble .zh{font-family:"PingFang TC","Heiti TC","Noto Sans TC",sans-serif;font-size:28px;margin-right:6px}
+.bubble .zh{font-family:"PingFang TC","Heiti TC","Noto Sans TC",sans-serif;font-size:38px;margin-right:6px}
 .scene{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px 14px;position:relative}
-.row{display:flex;gap:16px;justify-content:center;align-items:center;flex-wrap:wrap;--s:clamp(70px,14dvh,118px)}
-.row.n1{--s:clamp(100px,22dvh,170px)}
-.ask .row{--s:clamp(52px,9dvh,84px)}.ask .row.n1{--s:clamp(70px,13dvh,110px)}
+.row{display:flex;gap:16px;justify-content:center;align-items:center;flex-wrap:wrap;--s:clamp(84px,16dvh,136px)}
+.row.n1{--s:clamp(120px,25dvh,190px)}
+.ask .row{--s:clamp(64px,10.5dvh,96px)}.ask .row.n1{--s:clamp(84px,15dvh,124px)}
 .row>*{animation:up .6s ease both,bob 4s ease-in-out 1s infinite}
 .row>*:nth-child(2){animation-delay:.25s,1.6s}.row>*:nth-child(3){animation-delay:.5s,2.2s}
-.cap{font-size:16px;color:var(--mute);font-weight:600}
-.tap{position:absolute;bottom:6px;font-size:13px;color:var(--mute);opacity:.8}
-.mini{position:absolute;right:14px;bottom:4px;background:#fff;border-radius:18px;padding:6px 12px;font-size:15px;font-weight:600;box-shadow:0 3px 0 rgba(61,59,79,.06)}
+.cap{font-size:22px;color:var(--mute);font-weight:600}
+.tap{position:absolute;bottom:6px;font-size:16px;color:var(--mute);opacity:.8}
+.mini{position:absolute;right:14px;bottom:4px;background:#fff;border-radius:18px;padding:7px 14px;font-size:18px;font-weight:700;box-shadow:0 3px 0 rgba(61,59,79,.06)}
 
 .emo{font-size:var(--s,64px);line-height:1;display:inline-block;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .emo.sm{font-size:calc(var(--s,64px)*.58)}
@@ -69,31 +68,31 @@ svg.pic{width:calc(var(--s,64px)*1.1);height:calc(var(--s,64px)*1.1);display:blo
 
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:6px 14px 14px}
 .story .choices{display:none}
-.card{height:clamp(116px,19.5dvh,168px);border-radius:28px;background:var(--card);border:3px solid var(--line);box-shadow:0 5px 0 rgba(61,59,79,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;--s:clamp(50px,8.6dvh,74px);animation:up .5s ease both;transition:opacity .4s,transform .2s,border-color .3s,background .3s}
+.card{height:clamp(116px,19.5dvh,168px);border-radius:28px;background:var(--card);border:3px solid var(--line);box-shadow:0 5px 0 rgba(61,59,79,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;--s:clamp(60px,10dvh,88px);animation:up .5s ease both;transition:opacity .4s,transform .2s,border-color .3s,background .3s}
 .card:active{transform:translateY(3px)}
-.card .lb{font-size:15px;color:var(--mute);font-weight:600;line-height:1.15;text-align:center}
-.card.say{--s:clamp(38px,6.5dvh,56px)}
-.card.say .lb{font-size:19px;color:var(--ink);font-weight:700}
+.card .lb,.mc .lb{font-size:19px;color:var(--mute);font-weight:700;line-height:1.15;text-align:center}
+.card.say{--s:clamp(44px,7.5dvh,64px)}
+.card.say .lb{font-size:22px;color:var(--ink);font-weight:700}
 .card.hl{border-color:#9DBBE3}
 .card.right{border-color:var(--good);background:#EEF9F0;animation:pop .7s ease}
 .card.wrong{animation:wig .45s ease;opacity:.4}
 .card.fade{opacity:.35}
 
 /* Counting */
-.items{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:6px 10px;max-width:340px;--s:clamp(40px,7dvh,58px)}
-.items.few{--s:clamp(52px,9dvh,72px)}
+.items{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:6px 10px;max-width:360px;--s:clamp(48px,8dvh,66px)}
+.items.few{--s:clamp(62px,10.5dvh,84px)}
 .it{position:relative;padding:2px;border-radius:16px;animation:up .5s ease both}
-.it b{position:absolute;right:-4px;top:-6px;background:#7FA8D9;color:#fff;font-size:14px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center}
+.it b{position:absolute;right:-4px;top:-6px;background:#7FA8D9;color:#fff;font-size:17px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center}
 .it.gone{animation:away 1.8s ease forwards}
 .it.gone.done{opacity:.18;transform:translateY(-40px)}
 .sum{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
-.op{font-size:44px;font-weight:800;color:#C76B3E;animation:up .5s ease both}
-.grp{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:160px;--s:clamp(34px,6dvh,48px)}
-.eq{font-size:34px;font-weight:800;color:var(--ink);letter-spacing:2px;animation:up .5s ease both}
+.op{font-size:54px;font-weight:800;color:#C76B3E;animation:up .5s ease both}
+.grp{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:170px;--s:clamp(40px,7dvh,56px)}
+.eq{font-size:44px;font-weight:800;color:var(--ink);letter-spacing:2px;animation:up .5s ease both}
 
 /* Spelling */
 .slots{display:flex;gap:6px;justify-content:center}
-.slot{width:clamp(40px,12vw,52px);height:clamp(50px,8dvh,62px);border-radius:14px;background:#fff;border:3px dashed #D8C8B0;display:grid;place-items:center;font-size:32px;font-weight:800;color:#4F6FA8}
+.slot{width:clamp(44px,13vw,56px);height:clamp(58px,9dvh,72px);border-radius:14px;background:#fff;border:3px dashed #D8C8B0;display:grid;place-items:center;font-size:40px;font-weight:800;color:#4F6FA8}
 .slot.given{border-style:solid;border-color:transparent;background:rgba(255,255,255,.6)}
 .slot.ghost{color:#E3D6C3}
 .slot.next{border-color:#7FA8D9;animation:pop 1.6s ease infinite}
@@ -105,12 +104,12 @@ svg.pic{width:calc(var(--s,64px)*1.1);height:calc(var(--s,64px)*1.1);display:blo
 /* Tracing */
 .tbox{background:#fff;border-radius:26px;padding:8px;box-shadow:0 4px 0 rgba(61,59,79,.06)}
 canvas{display:block;touch-action:none}
-.tools{grid-template-columns:1fr 1fr}
-.tool{height:64px;border-radius:22px;background:#fff;font-weight:700;font-size:19px;box-shadow:0 4px 0 rgba(61,59,79,.08)}
+.tools{grid-template-columns:repeat(var(--n,2),minmax(0,1fr))}
+.tool{height:64px;border-radius:22px;background:#fff;font-weight:800;font-size:21px;box-shadow:0 4px 0 rgba(61,59,79,.08)}
 .tool.ok{background:#DDF1E2}
 
 /* Chinese writing */
-.hzpic{--s:clamp(44px,7dvh,64px)}
+.hzpic{--s:clamp(54px,8.5dvh,80px)}
 .hz{position:relative;padding:0}
 .hz>*{position:absolute;inset:0}
 #nums{pointer-events:none}
@@ -120,17 +119,35 @@ canvas{display:block;touch-action:none}
 .nb.next circle{fill:#D9663F}.nb.next text{fill:#fff}
 .tool.off{opacity:.35;pointer-events:none}
 
+.ar polyline,.ar path{fill:none;stroke:#D9663F;stroke-linecap:round;stroke-linejoin:round}
+.ar.next polyline,.ar.next path{stroke:#C24E2A}
+.lt{position:relative;padding:0}
+.lt svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.demo{fill:none;stroke:#4F6FA8;stroke-width:11;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+
+/* Memory match */
+.match .choices{display:none}
+.scene>.mgrid{flex:1;align-self:stretch}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(var(--r),minmax(0,1fr));gap:10px;padding-bottom:6px}
+.mc{perspective:700px;--s:min(84px,calc(36dvh / var(--r)))}
+.mc .in{position:relative;display:block;width:100%;height:100%;transition:transform .55s ease;transform-style:preserve-3d}
+.mc.up .in{transform:rotateY(180deg)}
+.bk,.fr{position:absolute;inset:0;border-radius:22px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 5px 0 rgba(61,59,79,.08)}
+.bk{background:#9CC9C9 radial-gradient(circle at 50% 50%,#B4DADA 0 30%,transparent 31%);font-size:min(44px,calc(26dvh / var(--r)))}
+.fr{background:#fff;border:3px solid var(--line);transform:rotateY(180deg)}
+.mc.got .fr{border-color:var(--good);background:#EEF9F0}
+
 /* End */
 .end{background:var(--tint);align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
 .trophy{font-size:120px;line-height:1;animation:bob 3s ease-in-out infinite}
-.end h1{font-size:40px;font-weight:800}
+.end h1{font-size:48px;font-weight:800}
 .stars{font-size:44px;letter-spacing:6px}
 .endbtns{display:grid;gap:14px;width:100%;max-width:320px;margin-top:10px}
-.big{height:72px;border-radius:26px;background:#fff;font-size:22px;font-weight:800;box-shadow:0 5px 0 rgba(61,59,79,.08)}
+.big{height:72px;border-radius:26px;background:#fff;font-size:25px;font-weight:800;box-shadow:0 5px 0 rgba(61,59,79,.08)}
 
 /* Grown-up sheet */
 .sheet{position:fixed;inset:0;background:rgba(61,59,79,.35);display:flex;align-items:flex-end;justify-content:center;z-index:5;animation:fade .3s}
-.panel{background:#fff;width:100%;max-width:480px;border-radius:28px 28px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));display:grid;gap:14px;font-size:16px;user-select:text;-webkit-user-select:text}
+.panel{background:#fff;width:100%;max-width:480px;border-radius:28px 28px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));display:grid;gap:14px;font-size:18px;user-select:text;-webkit-user-select:text}
 .panel h2{font-size:22px}
 .panel select{font:inherit;font-size:16px;width:100%;padding:10px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink)}
 .seg{display:flex;gap:8px}
@@ -138,7 +155,7 @@ canvas{display:block;touch-action:none}
 .seg button.on{background:#7FA8D9;color:#fff}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px}
 .chk input{width:24px;height:24px}
-.note{font-size:14px;color:var(--mute);line-height:1.45}
+.note{font-size:16px;color:var(--mute);line-height:1.45}
 .pbtn{height:50px;border-radius:16px;background:#F6EEE2;font-weight:700}
 .pbtn.main{background:#3D3B4F;color:#fff}
 
@@ -167,8 +184,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 /* ---------- grown-up settings ---------- */
-let S = { rate: 0.65, voice: '', sound: true, v: 2 };
-try { const o = JSON.parse(localStorage.getItem('ll-settings') || '{}'); if (o.v !== 2) delete o.rate; Object.assign(S, o, { v: 2 }); } catch (e) {}
+let S = { rate: 0.52, voice: '', sound: true, v: 3 };
+try { const o = JSON.parse(localStorage.getItem('ll-settings') || '{}'); if (o.v !== 3) delete o.rate; Object.assign(S, o, { v: 3 }); } catch (e) {}
 const saveS = () => { try { localStorage.setItem('ll-settings', JSON.stringify(S)); } catch (e) {} };
 
 /* ---------- voice ---------- */
@@ -184,10 +201,11 @@ function enVoice() {
 // Cantonese (Hong Kong) voice, e.g. "Sinji" on iPhone. If none is found, the lang tag alone still asks the phone for Cantonese.
 const zhVoice = () => voices().find(v => /^(zh[-_]HK|yue)/i.test(v.lang));
 
-// Speak one line. Resolves when finished, or when hushed.
-function say(text, lang) {
-  text = String(text).replace(/\b[A-Z]{2,}\b/g, w => w.toLowerCase());
-  if (!S.sound || !synth) return sleep(500 + text.length * 45);
+// Speak text one sentence at a time, with a 0.4 s pause after each sentence.
+// Resolves when finished, or as soon as hush() is called.
+let hushN = 0;
+function sayOne(text, lang) {
+  if (!S.sound || !synth) return sleep(500 + text.length * 60);
   return new Promise(res => {
     let done = false;
     const fin = () => { if (!done) { done = true; clearTimeout(t); res(); } };
@@ -195,16 +213,27 @@ function say(text, lang) {
     const v = lang ? zhVoice() : enVoice();
     if (v) u.voice = v;
     u.lang = lang || (v && v.lang) || 'en-US';
-    u.rate = lang ? Math.min(S.rate, 0.6) : S.rate;
+    u.rate = lang ? Math.min(S.rate, 0.48) : S.rate;
     u.pitch = 1.05;
     u.onend = fin; u.onerror = fin;
-    const t = setTimeout(fin, 2000 + text.length * 110 / S.rate);
+    const t = setTimeout(fin, 2500 + text.length * 110 / S.rate);
     synth.speak(u);
   });
 }
-const hush = () => { try { synth && synth.cancel(); } catch (e) {} };
-// Letter names to speak. Most letters are read correctly as themselves; a lone A is read as "uh", so it is spelled out.
-const LN = Object.fromEntries([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(L => [L, L])); LN.A = 'ay';
+async function say(text, lang) {
+  text = String(text).replace(/\b[A-Z]{2,}\b/g, w => w.toLowerCase());
+  const parts = (text.match(/[^.!?。！？]+[.!?。！？]*/g) || [text]).map(x => x.trim()).filter(Boolean);
+  const me = hushN;
+  for (const part of parts) {
+    await sayOne(part, lang);
+    if (me !== hushN) return;
+    await sleep(400);
+    if (me !== hushN) return;
+  }
+}
+const hush = () => { hushN++; try { synth && synth.cancel(); } catch (e) {} };
+// Letter names to speak. Lowercase, so the voice says "B" and not "capital B"; a lone "a" is read as "uh", so A is spelled out.
+const LN = Object.fromEntries([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(L => [L, L.toLowerCase()])); LN.A = 'ay';
 
 /* ---------- soft sounds ---------- */
 let ac = null;
@@ -224,6 +253,8 @@ const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .18, .
 const BUL = { A: '#0039A6', C: '#0039A6', E: '#0039A6', 1: '#EE352E', 2: '#EE352E', 3: '#EE352E', 4: '#00933C', 5: '#00933C', 6: '#00933C', 7: '#B933AD', N: '#FCCC0A', Q: '#FCCC0A', R: '#FCCC0A', B: '#FF6319', D: '#FF6319', F: '#FF6319', M: '#FF6319', G: '#6CBE45', L: '#A7A9AC' };
 const SVG = {
   police: `<rect x="14" y="36" width="72" height="54" rx="4" fill="#DCE7F4"/><path d="M6 38 L50 14 L94 38Z" fill="#2E5C9A"/><rect x="44" y="5" width="12" height="9" rx="4" fill="#5B9BE8"/><circle cx="50" cy="29" r="5" fill="#F2C94C"/><rect x="18" y="42" width="64" height="13" rx="3" fill="#2E5C9A"/><text x="50" y="49" font-size="9.5" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central" font-family="Helvetica,Arial,sans-serif">POLICE</text><rect x="22" y="62" width="14" height="12" rx="2" fill="#9CC3E6"/><rect x="64" y="62" width="14" height="12" rx="2" fill="#9CC3E6"/><rect x="42" y="64" width="16" height="26" rx="2" fill="#2E5C9A"/>`,
+  swing: `<path d="M12 94 L28 14 M88 94 L72 14" stroke="#C76B3E" stroke-width="7" stroke-linecap="round"/><path d="M20 16 H80" stroke="#A85A33" stroke-width="8" stroke-linecap="round"/><path d="M40 18 V68 M60 18 V68" stroke="#7A7590" stroke-width="3"/><rect x="33" y="66" width="34" height="8" rx="4" fill="#E85D75"/>`,
+  climb: `<g stroke="#4F8FD9" stroke-width="6" stroke-linecap="round"><path d="M16 94 V24 M50 94 V24 M84 94 V24"/></g><g stroke="#F2B84B" stroke-width="5" stroke-linecap="round"><path d="M16 24 H84 M16 46 H84 M16 68 H84 M16 90 H84"/></g>`,
   fire: `<rect x="40" y="8" width="20" height="16" rx="2" fill="#B83A31"/><circle cx="50" cy="17" r="4.5" fill="#F2C94C"/><rect x="8" y="24" width="84" height="66" rx="4" fill="#E8574B"/><rect x="8" y="24" width="84" height="14" rx="4" fill="#B83A31"/><text x="50" y="31.5" font-size="9.5" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central" font-family="Helvetica,Arial,sans-serif">FIRE STATION</text><g fill="#F7E8D6"><rect x="16" y="46" width="30" height="44" rx="2"/><rect x="54" y="46" width="30" height="44" rx="2"/></g><g stroke="#E2CDB4" stroke-width="2"><path d="M16 56h30M16 66h30M16 76h30M54 56h30M54 66h30M54 76h30"/></g>`
 };
 function pic(p) {
@@ -264,7 +295,7 @@ const ODD = [
   { s: [[['🧺'], "Mommy has a basket of fruit."], [['🍎', '🍌', '🍇'], "An apple, a banana, and some grapes. Yum!"]], q: "Which one is NOT a fruit?", ch: [['🚗', 'car'], ['🍎', 'apple'], ['🍌', 'banana'], ['🍇', 'grapes']], why: "A car is not a fruit. We can't eat a car!" },
   { s: [[['🧑‍🚀'], "This is Amy. Amy is an astronaut."], [['🚀'], "She flies a rocket up, up, up into space."], [['🌕'], "Her mission is to land on the moon!"]], q: "Which one does NOT belong on Amy's space mission?", ch: [['🚲', 'bicycle'], ['🧑‍🚀', 'astronaut'], ['🚀', 'rocket'], ['🌕', 'moon']], why: "A bicycle can't fly to the moon." },
   { s: [[['🏪', '🛒'], "Daddy goes to the supermarket. He pushes a cart."], [['🥛', '🍞', '🥚'], "He buys milk, bread, and eggs."]], q: "Which one do we NOT buy at the supermarket?", ch: [['🐘', 'elephant'], ['🛒', 'cart'], ['🥛', 'milk'], ['🍞', 'bread']], why: "There are no elephants at the supermarket. Silly!" },
-  { s: [[['🏫'], "It's time for school!"], [['🧑‍🏫'], "Ms. Rosa is a teacher."], [['🎒', '🖍️', '📚'], "At school we have a backpack, crayons, and books."]], q: "Which one does NOT belong at school?", ch: [['🛁', 'bathtub'], ['🎒', 'backpack'], ['🖍️', 'crayons'], ['📚', 'books']], why: "A bathtub stays at home." },
+  { s: [[['🏫'], "It's time for school!"], [['🧑‍🏫'], "Miss Rosa is a teacher."], [['🎒', '🖍️', '📚'], "At school we have a backpack, crayons, and books."]], q: "Which one does NOT belong at school?", ch: [['🛁', 'bathtub'], ['🎒', 'backpack'], ['🖍️', 'crayons'], ['📚', 'books']], why: "A bathtub stays at home." },
   { s: [[['🌋'], "A long, long time ago..."], [['🦕', '🦖'], "Big dinosaurs walked on the earth. Stomp, stomp!"], [['🥚'], "Baby dinosaurs came out of eggs."]], q: "Which one does NOT belong with the dinosaurs?", ch: [['🚗', 'car'], ['🦕', 'long-neck dinosaur'], ['🦖', 'T. rex'], ['🥚', 'dinosaur egg']], why: "There were no cars when the dinosaurs lived." },
   { s: [[['🎨'], "Let's look for the color red."], [['🍎', '🍓', '🚒'], "An apple is red. A strawberry is red. A fire truck is red!"]], q: "Which one is NOT red?", ch: [['🫐', 'blueberries'], ['🍎', 'apple'], ['🍓', 'strawberry'], ['🚒', 'fire truck']], why: "Blueberries are blue." },
   { s: [[['shp:circle:#F4A261'], "This is a circle. It is round, round, round."]], q: "Which shape is NOT a circle?", ch: [['shp:triangle:#7FB7D6', 'triangle'], ['shp:circle:#E9C46A', 'circle'], ['shp:circle:#90C99B', 'circle'], ['shp:circle:#E58F7A', 'circle']], why: "That's a triangle. It has three sides." },
@@ -275,6 +306,7 @@ const ODD = [
   { s: [[['🏟️'], "Let's play ball!"], [['⚽', '🏀', '⚾'], "Soccer, basketball, and baseball. Kick, bounce, swing!"]], q: "Which one is NOT a ball?", ch: [['🍌', 'banana'], ['⚽', 'soccer ball'], ['🏀', 'basketball'], ['⚾', 'baseball']], why: "A banana is a snack, not a ball." },
   { s: [[['🧧', '🏮'], "Happy Lunar New Year! We get red envelopes and hang lanterns."], [['🐉', '🥟'], "We watch the dragon dance and eat dumplings."]], q: "Which one does NOT belong with Lunar New Year?", ch: [['🎃', 'pumpkin'], ['🧧', 'red envelope'], ['🏮', 'lantern'], ['🐉', 'dragon']], why: "The pumpkin is for Halloween." },
   { s: [[['🎄'], "Christmas is in December."], [['🎅', '🎁', '⛄'], "Santa brings presents, and we build a snowman."]], q: "Which one does NOT belong with Christmas?", ch: [['🥮', 'mooncake'], ['🎅', 'Santa'], ['🎁', 'present'], ['⛄', 'snowman']], why: "Mooncakes are for the Mid-Autumn Festival." },
+  { s: [[['🌳'], "Let's go to the park!"], [['🛝', 'svg:swing', 'svg:climb'], "We slide down the slide, ride the swing, and climb the climbing frame."]], q: "Which one is NOT at the park?", ch: [['🛏️', 'bed'], ['🛝', 'slide'], ['svg:swing', 'swing'], ['svg:climb', 'climbing frame']], why: "A bed is at home. We sleep in a bed." },
   { s: [[['🌱'], "Lily has a garden."], [['🌷', '🌻', '🌹'], "Tulips, sunflowers, and roses grow in her garden."]], q: "Which one is NOT a flower?", ch: [['🔨', 'hammer'], ['🌷', 'tulip'], ['🌻', 'sunflower'], ['🌹', 'rose']], why: "A hammer is a tool, not a flower." }
 ];
 
@@ -285,7 +317,7 @@ const STORY = [
   { s: [[['🌧️'], "It is raining outside."], [['👧', '🥾'], "Lily puts on her rain boots."], [['☂️'], "She takes her umbrella. Now she stays dry!"]], q: "WHAT does Lily take in the rain?", ch: [['☂️', 'umbrella'], ['🕶️', 'sunglasses'], ['⚽', 'ball'], ['🎈', 'balloon']], why: "Lily takes her umbrella." },
   { s: [[['🌕', '🏮'], "At the Mid-Autumn Festival, the moon is big and round. Families carry lanterns."], [['🥮'], "They eat sweet mooncakes. Yum!"]], q: "WHAT do families eat at the Mid-Autumn Festival?", ch: [['🥮', 'mooncake'], ['🎃', 'pumpkin'], ['🌭', 'hot dog'], ['🍉', 'watermelon']], why: "They eat mooncakes." },
   { s: [[['👧', '🌰'], "Nina plants a little seed."], [['💧', '☀️'], "She gives it water and sunshine."], [['🌱'], "It grows, and grows, and grows..."]], q: "WHAT does the seed grow into?", ch: [['🌻', 'sunflower'], ['🚗', 'car'], ['🐟', 'fish'], ['🍕', 'pizza']], why: "The seed grows into a big sunflower." },
-  { s: [[['📅'], "Today is Saturday. There is no school today."], [['👧', '🌳'], "Ava goes to the park with Mommy."], [['⚽'], "Ava kicks the ball. She plays soccer!"]], q: "WHAT does Ava play?", ch: [['⚽', 'soccer'], ['🏀', 'basketball'], ['🎾', 'tennis'], ['🏈', 'football']], why: "Ava plays soccer." },
+  { s: [[['📅'], "Today is Saturday. There is no school today."], [['🛝', 'svg:swing', 'svg:climb'], "Ava goes to the park with Mommy. There is a slide, a swing, and a climbing frame."], [['⚽'], "Ava kicks the ball. She plays soccer!"]], q: "WHAT does Ava play?", ch: [['⚽', 'soccer'], ['🏀', 'basketball'], ['🎾', 'tennis'], ['🏈', 'football']], why: "Ava plays soccer." },
   { s: [[['👦', '👨', '🚇'], "Max and his dad take the subway."], [['bul:2'], "They ride the 2 train all the way to the zoo."], [['🦁'], "They see a big lion. Roar!"]], q: "WHERE do Max and Dad go?", ch: [['🦁', 'zoo'], ['🏥', 'hospital'], ['🏫', 'school'], ['🏖️', 'beach']], why: "They go to the zoo." },
   { s: [[['🧑‍🚀'], "Kai is an astronaut. He puts on his space suit."], [['🚀'], "Three, two, one, blast off!"], [['🌕'], "The rocket lands on the moon."]], q: "WHERE does Kai's rocket land?", ch: [['🌕', 'moon'], ['🏫', 'school'], ['🌊', 'ocean'], ['🏪', 'store']], why: "Kai's rocket lands on the moon." },
   { s: [[['clk:12'], "Ding! It's twelve o'clock."], [['🥪'], "Ben eats his lunch at twelve o'clock. Both clock hands point up."]], q: "WHEN does Ben eat lunch? Find twelve o'clock.", ch: [['clk:12', "12 o'clock"], ['clk:3', "3 o'clock"], ['clk:6', "6 o'clock"], ['clk:9', "9 o'clock"]], why: "Ben eats lunch at twelve o'clock." },
@@ -313,7 +345,7 @@ const GREET = [
   { s: [[['🧒', '🧒'], "Oops! You bump into your friend by accident."], [['🤕'], "Your friend says, ouch!"]], q: "What do you say?", ch: [['🥺', "I'm sorry!"], ['💝', 'Thank you!'], ['🌅', 'Good morning!'], ['🌙', 'Good night!']], why: "We say sorry when we hurt someone, even by accident." },
   { s: [[['🏠', '🚪'], "Playtime is over. Your friend is going home."]], q: "What do you say?", ch: [['👋', 'Bye-bye! See you!'], ['🌅', 'Good morning!'], ['🥺', 'Sorry!'], ['💝', 'Thank you!']], why: "We say bye-bye when a friend goes home." },
   { s: [[['🌙', '🛏️'], "It's bedtime. Mommy tucks you in."]], q: "What do you say?", ch: [['🌙', 'Good night!'], ['🌅', 'Good morning!'], ['👋', 'Bye-bye!'], ['🥺', 'Sorry!']], why: "At bedtime, we say good night." },
-  { s: [[['🛝'], "At the playground, you see a new friend."]], q: "What do you say?", ch: [['👋', "Hi! What's your name?"], ['🌙', 'Good night!'], ['🥺', 'Sorry!'], ['💝', 'Thank you!']], why: "We say hi, and ask their name." },
+  { s: [[['🛝', 'svg:swing', 'svg:climb'], "At the park, you see a new friend."]], q: "What do you say?", ch: [['👋', "Hi! What's your name?"], ['🌙', 'Good night!'], ['🥺', 'Sorry!'], ['💝', 'Thank you!']], why: "We say hi, and ask their name." },
   { s: [[['🍪'], "You want a cookie."]], q: "How do you ask?", ch: [['🙏', 'May I have one, please?'], ['😠', 'Give me that!'], ['🌙', 'Good night!'], ['👋', 'Bye-bye!']], why: "We say please when we ask for something." }
 ];
 
@@ -353,6 +385,22 @@ const SUB = [
   ['🧁', 'cupcake', 'cupcakes', (n, N) => `${n} ${N} ${n > 1 ? 'are' : 'is'} on the table.`, (m, N) => `We eat ${m} ${N}. Yum!`],
   ['🐝', 'bee', 'bees', (n, N) => `${n} ${N} ${n > 1 ? 'are' : 'is'} on the flowers.`, (m, N) => `${m} ${N} ${m > 1 ? 'buzz' : 'buzzes'} away. Bzz!`]
 ];
+
+// Memory match: themed decks of [picture, name]
+const MATCH_SETS = [
+  [['🐶', 'dog'], ['🐱', 'cat'], ['🐮', 'cow'], ['🐷', 'pig'], ['🐸', 'frog'], ['🦁', 'lion'], ['🐵', 'monkey'], ['🐼', 'panda'], ['🐰', 'bunny'], ['🐻', 'bear']],
+  [['🍎', 'apple'], ['🍌', 'banana'], ['🍇', 'grapes'], ['🍓', 'strawberry'], ['🍊', 'orange'], ['🍉', 'watermelon'], ['🍐', 'pear'], ['🍑', 'peach'], ['🍍', 'pineapple'], ['🥝', 'kiwi']],
+  [['🚒', 'fire truck'], ['🚓', 'police car'], ['🚌', 'bus'], ['🚂', 'train'], ['🚕', 'taxi'], ['✈️', 'airplane'], ['🚲', 'bicycle'], ['🚜', 'tractor'], ['⛵', 'sailboat'], ['🚑', 'ambulance']],
+  [['🐠', 'fish'], ['🐙', 'octopus'], ['🐳', 'whale'], ['🦀', 'crab'], ['🐢', 'turtle'], ['🦈', 'shark'], ['🐬', 'dolphin'], ['🦑', 'squid'], ['🦞', 'lobster'], ['🐚', 'shell']],
+  [['🚀', 'rocket'], ['🌕', 'moon'], ['⭐', 'star'], ['🪐', 'planet'], ['🧑‍🚀', 'astronaut'], ['☀️', 'sun'], ['🛸', 'flying saucer'], ['🌍', 'earth'], ['☄️', 'comet'], ['🛰️', 'satellite']],
+  [['🦕', 'long-neck dinosaur'], ['🦖', 'T. rex'], ['🥚', 'dinosaur egg'], ['🌋', 'volcano'], ['🐊', 'crocodile'], ['🦎', 'lizard'], ['🐉', 'dragon'], ['🌴', 'palm tree'], ['🦴', 'bone'], ['🐢', 'turtle']],
+  [['⚽', 'soccer ball'], ['🏀', 'basketball'], ['⚾', 'baseball'], ['🎾', 'tennis ball'], ['🏈', 'football'], ['🏐', 'volleyball'], ['🏓', 'ping pong'], ['⛸️', 'ice skate'], ['🛹', 'skateboard'], ['🥅', 'goal']],
+  [['☀️', 'sunny'], ['🌧️', 'rainy'], ['❄️', 'snowy'], ['🌈', 'rainbow'], ['⛅', 'cloudy'], ['🌬️', 'windy'], ['⛈️', 'stormy'], ['☂️', 'umbrella'], ['⛄', 'snowman'], ['🌙', 'night']],
+  [['bul:A', 'A train'], ['bul:1', '1 train'], ['bul:4', '4 train'], ['bul:7', '7 train'], ['bul:N', 'N train'], ['bul:F', 'F train'], ['bul:G', 'G train'], ['bul:L', 'L train'], ['bul:2', '2 train'], ['bul:Q', 'Q train']],
+  [['shp:circle:#E58F7A', 'red circle'], ['shp:square:#7FB7D6', 'blue square'], ['shp:triangle:#90C99B', 'green triangle'], ['shp:star:#F2C14E', 'yellow star'], ['shp:circle:#B48CD9', 'purple circle'], ['shp:square:#F4A261', 'orange square'], ['shp:triangle:#E58F7A', 'red triangle'], ['shp:star:#7FB7D6', 'blue star'], ['shp:circle:#90C99B', 'green circle'], ['shp:square:#F2C14E', 'yellow square']],
+  [['🌷', 'tulip'], ['🌻', 'sunflower'], ['🌹', 'rose'], ['🌳', 'tree'], ['🌵', 'cactus'], ['🍄', 'mushroom'], ['🌱', 'sprout'], ['🍁', 'leaf'], ['🌸', 'blossom'], ['🌼', 'daisy']]
+];
+function matchRound(set, n) { return { type: 'match', items: pickN(set, n / 2) }; }
 
 // 6. ABC & 中文
 const ABC = [['A', '🍎', 'apple'], ['B', '🚌', 'bus'], ['C', '🐱', 'cat'], ['D', '🦖', 'dinosaur'], ['E', '🥚', 'egg'], ['F', '🐟', 'fish'], ['G', '🍇', 'grapes'], ['H', '🏠', 'house'], ['I', '🍦', 'ice cream'], ['J', '🧃', 'juice'], ['K', '🪁', 'kite'], ['L', '🦁', 'lion'], ['M', '🌕', 'moon'], ['N', '🪺', 'nest'], ['O', '🐙', 'octopus'], ['P', '🐷', 'pig'], ['Q', '👑', 'queen'], ['R', '🚀', 'rocket'], ['S', '☀️', 'sun'], ['T', '🚂', 'train'], ['U', '☂️', 'umbrella'], ['V', '🎻', 'violin'], ['W', '🐳', 'whale'], ['Y', '🪀', 'yo-yo'], ['Z', '🦓', 'zebra']];
@@ -400,20 +448,22 @@ function hanziRounds() {
   return out;
 }
 
-/* ---------- the seven games ---------- */
+/* ---------- the eight games ---------- */
 const GAMES = [
   { name: "What doesn't belong?", icon: '🔍', color: '#FFE3C2', intro: "What does not belong? Listen to the story!", make: () => pickN(ODD, 3).map(o => storyRound(o, true)) },
   { name: 'Story questions', icon: '📖', color: '#DCEBFF', intro: "Story time! A story tells us who, what, where, when, how, and why.", make: () => { const qs = shuffle(STORY), out = [], seen = new Set(); for (const s of qs) { const w = s.q.split(' ')[0]; if (!seen.has(w)) { seen.add(w); out.push(storyRound(s, true)); } if (out.length === 3) break; } return out; } },
   { name: 'Feelings & hellos', icon: '😊', color: '#FFE1E8', intro: "Let's talk about feelings, and what to say!", make: () => shuffle([...pickN(FEEL, 2), ...pickN(GREET, 1)]).map(o => storyRound(GREET.includes(o) ? { ...o, read: true } : o)) },
   { name: 'Find the pair', icon: '🐣', color: '#E2F3DA', intro: "Find the pair! Mommies, babies, and opposites.", make: () => { const nb = 1 + rnd(2); return shuffle([...pickN(BABY, nb).map(babyRound), ...pickN(OPP, 3 - nb).map(oppRound)]); } },
+  { name: 'Memory match', icon: '🃏', color: '#D9EFEE', make: () => pickN(MATCH_SETS, 3).map((set, i) => matchRound(set, [4, 6, Math.random() < .5 ? 8 : 10][i])) },
   { name: 'Count & add', icon: '🔢', color: '#FFF1BF', intro: "Let's count together!", make: () => [countRound(), addRound(), subRound()] },
   { name: 'ABC & spelling', icon: '✏️', color: '#ECE2FF', make: () => [letterRound(), spellRound(), traceRound()] },
-  { name: 'Chinese writing 寫字', sayName: 'Chinese writing', icon: '🖌️', color: '#FCE4D2', make: hanziRounds }
+  { name: 'Chinese writing 寫字', sayName: '寫中文', zh: true, icon: '🖌️', color: '#FCE4D2', make: hanziRounds }
 ];
 
 /* ---------- engine ---------- */
 let G = null, flow = 0, locked = false, askAgain = null;
 const PRAISE = ['Great job!', 'You got it!', 'Yes! Nice work!', 'Wonderful!', 'Way to go!', "That's right!"];
+const PRAISE_ZH = ['好叻呀！', '做得好！', '好犀利呀！', '好棒呀！'];
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 function home() {
@@ -440,7 +490,7 @@ async function start(g) {
   const my = ++flow;
   $('#bubble').textContent = g.name;
   $('#scene').innerHTML = row([g.icon]);
-  await say(g.sayName || g.name);
+  await say(g.sayName || g.name, g.zh ? 'zh-HK' : undefined);
   if (my !== flow) return;
   await sleep(500);
   if (my === flow) play();
@@ -474,13 +524,14 @@ async function play() {
   ROUND[r.type](r, my);
 }
 
-async function win(btn, text) {
+async function win(btn, text, zh) {
   locked = true; const my = ++flow; hush();
   chime();
   if (btn) { btn.classList.add('right'); document.querySelectorAll('.card').forEach(c => c !== btn && c.classList.add('fade')); }
   const d = $('#d' + G.i); d.className = 'dot done'; d.textContent = '⭐';
   await sleep(250);
-  await say(PRAISE[rnd(PRAISE.length)] + ' ' + (text || ''));
+  if (zh) await say(PRAISE_ZH[rnd(PRAISE_ZH.length)] + (text || ''), 'zh-HK');
+  else await say(PRAISE[rnd(PRAISE.length)] + ' ' + (text || ''));
   if (my !== flow) return;
   await sleep(800);
   if (my !== flow) return;
@@ -501,7 +552,30 @@ function finish() {
     <div class="endbtns"><button class="big" id="replay">🔁 Play again</button><button class="big" id="home2">🏠 More games</button></div></div>`;
   $('#replay').onclick = () => start(G.g);
   $('#home2').onclick = home;
-  setTimeout(() => say('Hooray! You did it! Great job!'), 600);
+  const zh = G.g.zh, my = flow;
+  setTimeout(() => { if (my !== flow) return; zh ? say('嘩！你做到喇！好叻呀！', 'zh-HK') : say('Hooray! You did it! Great job!'); }, 600);
+}
+
+/* ---------- stroke numbers and arrows (shared by English and Chinese writing) ---------- */
+// starts: [[x, y, ux, uy]] = stroke start point and first direction. Each badge sits just before its stroke,
+// or beside it when an earlier badge already sits there.
+function badgeSpots(starts, rad, size) {
+  const placed = [];
+  return starts.map(([x0, y0, ux, uy]) => {
+    const d = rad * 1.4;
+    const spots = [[-ux, -uy], [-uy, ux], [uy, -ux], [-ux - uy, -uy + ux], [-ux + uy, -uy - ux]].map(([a, b]) => [x0 + a * d, y0 + b * d]);
+    const free = spots.find(([x, y]) => x > rad && y > rad && x < size - rad && y < size - rad && placed.every(([px, py]) => Math.hypot(px - x, py - y) > rad * 2.1)) || spots[0];
+    placed.push(free); return free;
+  });
+}
+const badgeSvg = (i, [cx, cy], rad) => `<g class="nb" id="nb${i}" opacity="0"><circle cx="${cx}" cy="${cy}" r="${rad}"/><text x="${cx}" y="${cy + rad * .06}" font-size="${rad * 1.25}" text-anchor="middle" dominant-baseline="central">${i + 1}</text></g>`;
+const arrowHead = (id, w) => `<defs><marker id="${id}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="${w}" markerHeight="${w}" orient="auto"><path d="M0 0L10 5L0 10z" fill="#D9663F"/></marker></defs>`;
+// Show stroke helpers: op is a number or a function of the stroke index; next is highlighted.
+function showStrokes(n, op, next) {
+  for (let i = 0; i < n; i++) {
+    const o = typeof op === 'function' ? op(i) : op;
+    for (const id of ['nb', 'ar']) { const el = $('#' + id + i); if (el) { el.setAttribute('opacity', o); el.classList.toggle('next', i === next); } }
+  }
 }
 
 /* ---------- round types ---------- */
@@ -617,73 +691,117 @@ ROUND.spell = async (r, my) => {
   if (my === flow) askAgain();
 };
 
+// Uppercase letters as strokes in a 100×100 box (top line y=15, baseline y=85), in the usual school order.
+const LETTERS = {
+  A: ['M50 15 L25 85', 'M50 15 L75 85', 'M35 60 H65'],
+  B: ['M30 15 V85', 'M30 15 H52 C72 15 72 50 52 50 H30', 'M30 50 H55 C77 50 77 85 55 85 H30'],
+  C: ['M73 28 A26 35 0 1 0 73 72'],
+  D: ['M30 15 V85', 'M30 15 H45 C82 15 82 85 45 85 H30'],
+  E: ['M32 15 V85', 'M32 15 H70', 'M32 50 H64', 'M32 85 H70'],
+  F: ['M32 15 V85', 'M32 15 H70', 'M32 50 H64'],
+  G: ['M74 29 A26 35 0 1 0 76 62 V52', 'M58 52 H76'],
+  H: ['M30 15 V85', 'M70 15 V85', 'M30 50 H70'],
+  I: ['M50 15 V85', 'M34 15 H66', 'M34 85 H66'],
+  J: ['M66 15 V64 C66 90 30 92 30 68'],
+  K: ['M32 15 V85', 'M70 15 L32 56', 'M45 44 L72 85'],
+  L: ['M34 15 V85', 'M34 85 H70'],
+  M: ['M22 85 V15', 'M22 15 L50 62', 'M50 62 L78 15', 'M78 15 V85'],
+  N: ['M28 85 V15', 'M28 15 L72 85', 'M72 85 V15'],
+  O: ['M50 15 A28 35 0 1 0 50 85 A28 35 0 1 0 50 15'],
+  P: ['M30 15 V85', 'M30 15 H52 C74 15 74 53 52 53 H30'],
+  Q: ['M50 15 A28 35 0 1 0 50 85 A28 35 0 1 0 50 15', 'M56 64 L78 88'],
+  R: ['M30 15 V85', 'M30 15 H52 C74 15 74 52 52 52 H30', 'M48 52 L72 85'],
+  S: ['M70 27 C64 12 30 12 30 32 C30 50 70 48 70 68 C70 90 32 90 28 74'],
+  T: ['M24 15 H76', 'M50 15 V85'],
+  U: ['M28 15 V60 C28 92 72 92 72 60 V15'],
+  V: ['M24 15 L50 85', 'M50 85 L76 15'],
+  W: ['M16 15 L33 85', 'M33 85 L50 32', 'M50 32 L67 85', 'M67 85 L84 15'],
+  Y: ['M27 15 L50 50', 'M73 15 L50 50', 'M50 50 V85'],
+  Z: ['M27 15 H73', 'M73 15 L27 85', 'M27 85 H73']
+};
+// English letter writing: watch the numbered strokes with arrows, then trace with a finger.
 ROUND.trace = async (r, my) => {
   setMode('ask');
-  const scene = $('#scene'), box = $('#choices');
-  bubble(r.zh ? `<span class="zh">${r.c}</span>${r.py} · ${r.en} ${r.e}` : `${r.c} is for ${r.w} ${r.e}`, true);
-  scene.innerHTML = `<div class="tbox"><canvas id="tc" aria-label="Tracing board"></canvas></div>`;
-  box.className = 'choices tools';
-  box.innerHTML = `<button class="tool" id="clr">↺ Start over</button><button class="tool ok" id="done">✓ All done</button>`;
+  const scene = $('#scene'), box = $('#choices'), strokes = LETTERS[r.c], n = strokes.length, L = LN[r.c];
+  bubble(`${r.c} is for ${r.w} ${r.e}`, true);
+  scene.innerHTML = `<div class="tbox lt" id="ltbox"><canvas id="tc" aria-label="Tracing board"></canvas><svg id="lov" viewBox="0 0 100 100"></svg></div>`;
+  box.className = 'choices tools'; box.style.setProperty('--n', 3);
+  box.innerHTML = `<button class="tool" id="watch">👀 Watch</button><button class="tool" id="clr">↺ Again</button><button class="tool ok" id="done">✓ Done</button>`;
   await frame();
   const bx = scene.getBoundingClientRect();
-  const s = Math.max(180, Math.floor(Math.min(bx.width - 44, bx.height - 32, 380)));
-  const cv = $('#tc'), dpr = window.devicePixelRatio || 1;
+  const s = Math.max(180, Math.floor(Math.min(bx.width - 28, bx.height - 16, 400)));
+  const cv = $('#tc'), dpr = window.devicePixelRatio || 1, k = s / 100;
   cv.width = cv.height = Math.round(s * dpr); cv.style.width = cv.style.height = s + 'px';
   const x = cv.getContext('2d'); x.scale(dpr, dpr);
-  const font = r.zh ? `500 ${Math.round(s * .74)}px "PingFang TC","Heiti TC","Noto Sans TC","Microsoft JhengHei",sans-serif` : `800 ${Math.round(s * .74)}px ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif`;
+  const paths = strokes.map(d => new Path2D(d));
+  const strokeAll = (c, w, col) => { c.save(); c.scale(k, k); c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = col; paths.forEach(p => c.stroke(p)); c.restore(); };
   const mk = () => { const c = document.createElement('canvas'); c.width = c.height = s; return c.getContext('2d', { willReadFrequently: true }); };
-  const place = c => { c.font = font; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; const m = c.measureText(r.c); const a = m.actualBoundingBoxAscent || s * .55, d = m.actualBoundingBoxDescent || 0; return { y: s / 2 + (a - d) / 2, a }; };
   const mask = mk(), wide = mk(), ink = mk();
-  const { y, a } = place(mask); mask.fillText(r.c, s / 2, y);
-  place(wide); wide.lineWidth = s * .1; wide.lineJoin = 'round'; wide.fillText(r.c, s / 2, y); wide.strokeText(r.c, s / 2, y);
+  strokeAll(mask, 11, '#000'); strokeAll(wide, 24, '#000');
   const md = mask.getImageData(0, 0, s, s).data, wd = wide.getImageData(0, 0, s, s).data;
   const targets = [];
   for (let j = 0; j < s; j += 3) for (let i = 0; i < s; i += 3) if (md[(j * s + i) * 4 + 3] > 128) targets.push(j * s + i);
+  const pen = (c, w, col) => { c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = col; };
   const base = () => {
     x.clearRect(0, 0, s, s);
-    x.lineWidth = 2;
-    if (r.zh) {
-      x.strokeStyle = '#EDB9AE'; x.strokeRect(2, 2, s - 4, s - 4);
-      x.setLineDash([8, 8]); x.beginPath(); x.moveTo(s / 2, 4); x.lineTo(s / 2, s - 4); x.moveTo(4, s / 2); x.lineTo(s - 4, s / 2); x.stroke(); x.setLineDash([]);
-    } else {
-      x.strokeStyle = '#C9D9EE'; x.beginPath(); x.moveTo(6, y); x.lineTo(s - 6, y); x.moveTo(6, y - a); x.lineTo(s - 6, y - a); x.stroke();
-      x.setLineDash([8, 8]); x.beginPath(); x.moveTo(6, y - a / 2); x.lineTo(s - 6, y - a / 2); x.stroke(); x.setLineDash([]);
-    }
-    place(x); x.fillStyle = '#EFE4D3'; x.fillText(r.c, s / 2, y);
-    x.setLineDash([5, 7]); x.lineWidth = 2; x.strokeStyle = '#C4AE8D'; x.strokeText(r.c, s / 2, y); x.setLineDash([]);
+    x.lineWidth = 2; x.strokeStyle = '#C9D9EE';
+    x.beginPath(); x.moveTo(6, 15 * k); x.lineTo(s - 6, 15 * k); x.moveTo(6, 85 * k); x.lineTo(s - 6, 85 * k); x.stroke();
+    x.setLineDash([8, 8]); x.beginPath(); x.moveTo(6, 50 * k); x.lineTo(s - 6, 50 * k); x.stroke(); x.setLineDash([]);
+    strokeAll(x, 13, '#EFE4D3');
+    pen(x, s * .075, '#6C9BD2');
   };
-  base();
-  const pen = (c, w, col) => { c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = col; };
-  pen(x, s * .075, '#6C9BD2'); pen(ink, s * .12, '#000');
-  let last = null, strokes = 0;
+  base(); pen(ink, s * .12, '#000');
+  // Overlay: arrows, numbers and the demo strokes.
+  const ov = $('#lov');
+  ov.innerHTML = arrowHead('ahL', 3.2) + strokes.map((d, i) => `<g class="ar" id="ar${i}" opacity="0"><path d="${d}" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#ahL)"/></g>`).join('') + strokes.map((d, i) => `<path class="demo" id="dm${i}" d="${d}"/>`).join('');
+  const starts = strokes.map((d, i) => { const p = ov.querySelector(`#ar${i} path`), a = p.getPointAtLength(0), b = p.getPointAtLength(Math.min(4, p.getTotalLength())); const l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return [a.x, a.y, (b.x - a.x) / l, (b.y - a.y) / l]; });
+  ov.insertAdjacentHTML('beforeend', badgeSpots(starts, 5.5, 100).map((p, i) => badgeSvg(i, p, 5.5)).join(''));
+  const tools = on => box.querySelectorAll('.tool').forEach(t => t.classList.toggle('off', !on));
+  let last = null, strokesDrawn = 0, tracing = false;
   const pt = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   const line = (p, q) => [x, ink].forEach(c => { c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0] + .01, q[1]); c.stroke(); });
-  cv.onpointerdown = e => { if (locked) return; cv.setPointerCapture(e.pointerId); last = pt(e); line(last, last); };
+  cv.onpointerdown = e => { if (locked || !tracing) return; cv.setPointerCapture(e.pointerId); last = pt(e); line(last, last); };
   cv.onpointermove = e => { if (!last) return; const p = pt(e); line(last, p); last = p; };
   const score = () => {
     const id = ink.getImageData(0, 0, s, s).data;
     let hit = 0; for (const t of targets) if (id[t * 4 + 3] > 0) hit++;
     let all = 0, inside = 0;
-    for (let j = 0; j < s; j += 4) for (let i = 0; i < s; i += 4) { const k = (j * s + i) * 4 + 3; if (id[k] > 0) { all++; if (wd[k] > 0) inside++; } }
+    for (let j = 0; j < s; j += 4) for (let i = 0; i < s; i += 4) { const q = (j * s + i) * 4 + 3; if (id[q] > 0) { all++; if (wd[q] > 0) inside++; } }
     return { cov: targets.length ? hit / targets.length : 0, prec: all ? inside / all : 0 };
   };
-  const good = () => { pen(x, s * .075, '#6DBB82'); win(null, r.zh ? `Beautiful writing! That says ${r.en}.` : `${LN[r.c]} is for ${r.w}.`); };
+  const good = () => { tracing = false; showStrokes(n, 0); pen(x, s * .075, '#6DBB82'); win(null, `${L} is for ${r.w}.`); };
   cv.onpointerup = cv.onpointercancel = () => {
-    if (!last) return; last = null; strokes++;
+    if (!last) return; last = null; strokesDrawn++;
     const { cov, prec } = score();
-    if (prec >= .7 && (cov >= .62 || (strokes >= 6 && cov >= .45))) good();
+    if (prec >= .7 && (cov >= .62 || (strokesDrawn >= 6 && cov >= .45))) good();
   };
-  $('#clr').onclick = () => { if (locked) return; ink.clearRect(0, 0, s, s); base(); pen(x, s * .075, '#6C9BD2'); strokes = 0; };
-  $('#done').onclick = () => { if (locked) return; const { cov, prec } = score(); cov >= .4 && prec >= .6 ? good() : (hush(), say("Let's trace a little more. Follow the gray letter with your finger.")); };
+  const clear = () => { ink.clearRect(0, 0, s, s); base(); strokesDrawn = 0; };
+  const demo = async m => {
+    tracing = false; tools(false); clear(); showStrokes(n, 0);
+    ov.querySelectorAll('.demo').forEach(d => { d.style.transition = 'none'; d.style.opacity = 0; });
+    await sleep(300);
+    for (let i = 0; i < n; i++) {
+      if (m !== flow) return false;
+      showStrokes(n, j => j <= i ? 1 : 0, i);
+      const d = $('#dm' + i), len = d.getTotalLength();
+      d.style.strokeDasharray = `${len} ${len}`; d.style.strokeDashoffset = len; d.style.opacity = 1;
+      await frame();
+      d.style.transition = 'stroke-dashoffset 1.4s ease-in-out'; d.style.strokeDashoffset = 0;
+      await Promise.all([sleep(1500), say(String(i + 1))]);
+    }
+    if (m !== flow) return false;
+    await sleep(600);
+    ov.querySelectorAll('.demo').forEach(d => { d.style.transition = 'opacity .6s'; d.style.opacity = 0; });
+    showStrokes(n, .7); tools(true); tracing = true; return true;
+  };
+  $('#watch').onclick = async () => { if (locked) return; hush(); const m = ++flow; if (await demo(m)) say('Your turn!'); };
+  $('#clr').onclick = () => { if (locked || !tracing) return; clear(); };
+  $('#done').onclick = () => { if (locked || !tracing) return; const { cov, prec } = score(); cov >= .4 && prec >= .6 ? good() : (hush(), say("Let's trace a little more. Follow the arrows with your finger.")); };
   askAgain = async () => {
     const m = ++flow;
-    if (r.zh) {
-      await say(`This is the Chinese word for ${r.en}.`); if (m !== flow) return;
-      await say(r.c, 'zh-TW'); if (m !== flow) return;
-      await say('Trace it with your finger!');
-    } else {
-      await say(`This is the letter ${LN[r.c]}. ${LN[r.c]} is for ${r.w}. Trace ${LN[r.c]} with your finger!`);
-    }
+    await say(`This is the letter ${L}. ${L} is for ${r.w}. Watch how to write it.`); if (m !== flow) return;
+    if (!tracing && !(await demo(m))) return;
+    await say(`Your turn! Trace ${L} with your finger. Follow the arrows, and start at number one.`);
   };
   if (my === flow) askAgain();
 };
@@ -695,7 +813,7 @@ ROUND.hanzi = async (r, my) => {
   bubble(`<span class="zh">${r.c}</span>${r.jp} · ${r.en}`, true);
   scene.innerHTML = `<div class="hzpic">${pic(r.e)}</div><div class="tbox hz" id="hzbox"><svg id="grid"></svg><div id="hw"></div><svg id="nums"></svg></div>`;
   box.className = 'choices tools';
-  box.innerHTML = `<button class="tool" id="watch">👀 Watch again</button><button class="tool" id="clr">↺ Start over</button>`;
+  box.innerHTML = `<button class="tool" id="watch">👀 再睇一次</button><button class="tool" id="clr">↺ 重新寫</button>`;
   await frame();
   const bx = scene.getBoundingClientRect(), pb = scene.querySelector('.hzpic').getBoundingClientRect();
   const s = Math.max(180, Math.floor(Math.min(bx.width - 40, bx.height - pb.height - 34, 360)));
@@ -716,27 +834,23 @@ ROUND.hanzi = async (r, my) => {
   await frame();
   const g = $('#hw svg g[transform]'), m = g ? g.getCTM() : null, nums = $('#nums');
   nums.setAttribute('viewBox', `0 0 ${s} ${s}`);
-  const rad = Math.max(11, s * .042);
-  const placed = [];
-  nums.innerHTML = data.medians.map((md, i) => {
-    const at = ([x, y]) => m ? [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f] : [s / 2, s / 2];
-    const [x0, y0] = at(md[0]), [x1, y1] = at(md[Math.min(1, md.length - 1)]);
-    const len = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / len, uy = (y1 - y0) / len, d = rad * 1.4;
-    // Sit just before the stroke's start; if that spot is taken by an earlier badge, try beside it.
-    const spots = [[-ux, -uy], [-uy, ux], [uy, -ux], [-ux - uy, -uy + ux], [-ux + uy, -uy - ux]].map(([a, b]) => [x0 + a * d, y0 + b * d]);
-    const free = spots.find(([x, y]) => x > rad && y > rad && x < s - rad && y < s - rad && placed.every(([px, py]) => Math.hypot(px - x, py - y) > rad * 2.1)) || spots[0];
-    const [cx, cy] = free; placed.push(free);
-    return `<g class="nb" id="nb${i}" opacity="0"><circle cx="${cx}" cy="${cy}" r="${rad}"/><text x="${cx}" y="${cy + 1}" font-size="${rad * 1.25}" text-anchor="middle" dominant-baseline="central">${i + 1}</text></g>`;
-  }).join('');
+  const rad = Math.max(12, s * .045);
+  const at = ([x, y]) => m ? [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f] : [s / 2, s / 2];
+  const lines = data.medians.map(md => md.map(at));
+  const starts = lines.map(l => { const [x0, y0] = l[0], [x1, y1] = l[Math.min(1, l.length - 1)], len = Math.hypot(x1 - x0, y1 - y0) || 1; return [x0, y0, (x1 - x0) / len, (y1 - y0) / len]; });
+  nums.innerHTML = arrowHead('ahZ', 3.4) +
+    lines.map((l, i) => `<g class="ar" id="ar${i}" opacity="0"><polyline points="${l.map(p => p.join(',')).join(' ')}" stroke-width="${Math.max(3, s * .011)}" stroke-dasharray="${s * .028} ${s * .025}" marker-end="url(#ahZ)"/></g>`).join('') +
+    badgeSpots(starts, rad, s).map((p, i) => badgeSvg(i, p, rad)).join('');
   const n = data.strokes.length;
-  const badges = (op, next) => { for (let i = 0; i < n; i++) { const b = $('#nb' + i); b.setAttribute('opacity', typeof op === 'function' ? op(i) : op); b.classList.toggle('next', i === next); } };
+  const badges = (op, next) => showStrokes(n, op, next);
+  const COUNT_ZH = ['一', '兩', '三', '四', '五'];
   const tools = on => box.querySelectorAll('.tool').forEach(t => t.classList.toggle('off', !on));
   const quiz = () => {
     badges(.55, 0);
     w.quiz({
       onCorrectStroke: d => { tone(660, 0, .25, .06); badges(i => i <= d.strokeNum ? .25 : .55, d.strokeNum + 1); if (d.strokesRemaining > 0) { hush(); say(ZHNUM[d.strokeNum], 'zh-HK'); } },
-      onMistake: d => { if (d.mistakesOnStroke === 1) { hush(); say(`Try number ${d.strokeNum + 1}.`); } },
-      onComplete: async () => { locked = true; badges(0); hush(); await sleep(300); await say(r.c, 'zh-HK'); win(null, `Beautiful writing! That says ${r.en}.`); }
+      onMistake: d => { if (d.mistakesOnStroke === 1) { hush(); say(`再試吓第${ZHNUM[d.strokeNum]}筆。`, 'zh-HK'); } },
+      onComplete: async () => { locked = true; badges(0); hush(); await sleep(300); await say(`${r.c}。`, 'zh-HK'); win(null, `寫得好靚呀！`, true); }
     });
   };
   const demo = async m => {
@@ -751,17 +865,49 @@ ROUND.hanzi = async (r, my) => {
     if (m !== flow) return false;
     await sleep(700); tools(true); return true;
   };
-  $('#watch').onclick = async () => { if (locked) return; hush(); const m = ++flow; if (await demo(m)) { quiz(); w.hideCharacter(); say('Your turn!'); } };
+  $('#watch').onclick = async () => { if (locked) return; hush(); const m = ++flow; if (await demo(m)) { w.hideCharacter(); quiz(); say('到你喇！', 'zh-HK'); } };
   $('#clr').onclick = () => { if (locked) return; hush(); ++flow; quiz(); };
   askAgain = async () => {
     const m = ++flow; w.cancelQuiz(); tools(false);
-    await say(`This is the Chinese word for ${r.en}.`); if (m !== flow) return;
-    await sleep(400); await say(r.c, 'zh-HK'); if (m !== flow) return;
-    await sleep(500); await say(`Watch how to write it. It has ${n} ${n > 1 ? 'strokes' : 'stroke'}.`); if (m !== flow) return;
+    await say(`呢個字係${r.c}。${r.c}。`, 'zh-HK'); if (m !== flow) return;
+    await say(`睇吓點樣寫。一共有${COUNT_ZH[n - 1]}筆。`, 'zh-HK'); if (m !== flow) return;
     if (!(await demo(m))) return;
     w.hideCharacter(); quiz();
-    await say(`Your turn! Write it with your finger. Start with number one.`);
+    await say(`到你喇！用手指寫${r.c}字。跟住箭咀，由第一筆開始。`, 'zh-HK');
   };
+  if (my === flow) askAgain();
+};
+
+/* ---------- memory match ---------- */
+ROUND.match = async (r, my) => {
+  setMode('ask match');
+  const scene = $('#scene');
+  bubble('Find the matching pairs!');
+  const cards = shuffle([...r.items, ...r.items]);
+  scene.innerHTML = `<div class="mgrid" style="--r:${cards.length / 2}">${cards.map((c, i) => `<button class="mc" aria-label="Card ${i + 1}" style="animation:up .5s ease ${i * 60}ms both"><span class="in"><span class="bk">⭐</span><span class="fr">${pic(c[0])}<span class="lb">${c[1]}</span></span></span></button>`).join('')}</div>`;
+  const els = [...scene.querySelectorAll('.mc')];
+  let open = [], found = 0, busy = false;
+  els.forEach((b, i) => b.onclick = async () => {
+    if (locked || busy || b.classList.contains('up')) return;
+    b.classList.add('up'); open.push(i);
+    hush(); const m = ++flow;
+    if (open.length === 1) { say(cards[i][1]); return; }
+    busy = true;
+    const [a, c] = open; open = [];
+    await say(cards[i][1]);
+    if (cards[a][1] === cards[c][1]) {
+      els[a].classList.add('got'); els[c].classList.add('got'); tone(784, 0, .4, .07);
+      found++;
+      if (found === cards.length / 2) { busy = false; win(null, 'You found all the pairs!'); return; }
+      if (m === flow) await say('A match!');
+    } else {
+      await sleep(900);
+      els[a].classList.remove('up'); els[c].classList.remove('up');
+      await sleep(400);
+    }
+    busy = false;
+  });
+  askAgain = () => say('Find the matching pairs! Tap two cards.');
   if (my === flow) askAgain();
 };
 
@@ -778,7 +924,7 @@ function settings() {
   const el = document.createElement('div'); el.className = 'sheet';
   el.innerHTML = `<div class="panel" role="dialog" aria-label="Grown-up settings"><h2>Grown-up settings</h2>
     <label>Voice<br><select id="vsel">${vs.length ? vs.map(v => `<option value="${v.voiceURI.replace(/"/g, '&quot;')}"${cur && v.voiceURI === cur.voiceURI ? ' selected' : ''}>${v.name.replace(/</g, '&lt;')}</option>`).join('') : '<option>Default voice</option>'}</select></label>
-    <div>Speaking speed<div class="seg" id="seg">${[[.55, 'Slowest'], [.65, 'Slow'], [.8, 'Normal']].map(([v, l]) => `<button data-r="${v}" class="${S.rate === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <div>Speaking speed<div class="seg" id="seg">${[[.44, 'Slowest'], [.52, 'Slow'], [.64, 'Normal']].map(([v, l]) => `<button data-r="${v}" class="${S.rate === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <label class="chk"><input type="checkbox" id="snd" ${S.sound ? 'checked' : ''}> Voice and sounds on</label>
     <button class="pbtn" id="test">▶ Test the voice</button>
     <p class="note">No phone includes a New York–accent voice, so pick the US English voice you like best. For a warmer voice: iPhone Settings › Accessibility › Spoken Content › Voices › English, then download an “Enhanced” or “Premium” voice. It will show up here. If you hear nothing, check the ringer switch and volume.</p>
