@@ -134,6 +134,20 @@ canvas{display:block;touch-action:none}
 .ar.next polyline,.ar.next path{stroke:#C24E2A}
 .lt{position:relative;padding:0}
 .lt svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pen{position:absolute;left:0;top:0;width:84px;height:84px;pointer-events:none;opacity:0;transition:opacity .25s;z-index:2}
+.lt .pen svg{position:static;width:100%;height:100%}
+.stray{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;min-height:90px;--s:58px}
+.sit{width:82px;height:82px;border-radius:24px;background:#fff;box-shadow:0 4px 0 rgba(61,59,79,.08);display:flex;align-items:center;justify-content:center;touch-action:none;animation:up .5s ease both;transition:transform .15s}
+.sit.drag{transition:none;z-index:5;box-shadow:0 10px 20px rgba(61,59,79,.18)}.sit.sel{outline:4px solid #4F6FA8}.sit.wrong{animation:wig .45s ease}
+.szs{flex:1;align-self:stretch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-height:0}
+.sz{position:relative;border-radius:26px;overflow:hidden;padding:0;box-shadow:0 4px 0 rgba(61,59,79,.08);display:flex;flex-direction:column;align-items:center}
+.sz>svg{position:absolute;inset:0;width:100%;height:100%}
+.szl{position:relative;margin-top:10px;background:rgba(255,255,255,.88);border-radius:14px;padding:4px 12px;font-size:20px;font-weight:700}
+.szin{position:relative;flex:1;display:flex;flex-wrap:wrap;align-content:flex-end;justify-content:center;gap:4px;padding:8px;--s:40px}
+.szin .sit{width:56px;height:56px;border-radius:18px;background:rgba(255,255,255,.75);animation:none;transform:none}
+.sz.glow{box-shadow:0 0 0 6px #F2C14E}
+body:not(.quiet) .sz .bub{animation:bub 4s ease-in-out infinite}@keyframes bub{50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.sz .bub{animation:none!important}}
 .demo{fill:none;stroke:#4F6FA8;stroke-width:11;stroke-linecap:round;stroke-linejoin:round;opacity:0}
 
 /* Memory match */
@@ -277,10 +291,8 @@ const synth = window.speechSynthesis;
 const voices = () => (synth ? synth.getVoices() : []);
 const enVoices = () => voices().filter(v => /^en[-_]US/i.test(v.lang));
 function enVoice() {
-  const vs = enVoices();
-  if (S.voice) { const v = voices().find(v => v.voiceURI === S.voice); if (v) return v; }
-  return vs.find(v => /Enhanced|Premium/i.test(v.name)) ||
-    ['Ava', 'Samantha', 'Allison', 'Susan', 'Zoe', 'Nicky', 'Evan'].map(n => vs.find(v => v.name.startsWith(n))).find(Boolean) || vs[0];
+  // The phone's own default voice unless a grown-up picked one: a listed voice may not be downloaded and stay silent.
+  return S.voice ? voices().find(v => v.voiceURI === S.voice) || null : null;
 }
 // Cantonese (Hong Kong) voice, e.g. "Sinji" on iPhone. If none is found, the lang tag alone still asks the phone for Cantonese.
 const cantoVoice = () => voices().find(v => /^(zh[-_]HK|yue)/i.test(v.lang));
@@ -300,14 +312,16 @@ function cantoNote() {
 // Spoken-only fixes: "A train" is read "uh train", "T. rex" gets a full stop after the T, "&" may be read "ampersand".
 // (Words with two pronunciations, like live, wind, close and does, are avoided in the wording instead.)
 const SAYFIX = [[/\bA train/g, 'ay train'], [/\bT\. ?rex\b/gi, 'T rex'], [/\s*&\s*/g, ' and ']];
-let hushN = 0, cancelAt = 0, zhTry = 0;
+let hushN = 0, cancelAt = 0, zhTry = 0, lastSpeech = 'nothing yet';
+// Let sound play even when the ring/silent switch is on silent (Safari 16.4+).
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
 // iPhone Safari drops a sentence that starts right after cancel(), and may list a voice that never starts.
 // So: wait a moment after a cancel, and if a sentence never starts, try again (Chinese: by language, then Mandarin;
 // English: the phone's default voice).
 function sayOne(text, lang, attempt = 0) {
   if (!S.sound || !synth) return sleep(500 + text.length * 60);
   return new Promise(res => {
-    let done = false, started = false;
+    let done = false, started = false, t0 = 0;
     const me = hushN;
     const fin = () => { if (!done) { done = true; clearTimeout(t); clearTimeout(w); res(); } };
     const retry = () => {
@@ -318,20 +332,22 @@ function sayOne(text, lang, attempt = 0) {
     const go = () => {
       if (done || me !== hushN) return fin();
       const u = new SpeechSynthesisUtterance(text);
-      const v = lang ? (zhTry === 0 ? cantoVoice() || zhVoice() : zhTry === 2 ? zhVoice() : null) : (attempt ? null : enVoice());
+      const v = lang ? (zhTry === 0 ? null : zhTry === 1 ? cantoVoice() || zhVoice() : zhVoice()) : (attempt ? null : enVoice());
       if (v) u.voice = v;
-      u.lang = (v && v.lang) || lang || 'en-US';
+      u.lang = (v && v.lang) || (lang ? 'zh-HK' : 'en-US');
       u.rate = (lang ? Math.min(S.rate, 0.48) : S.rate) * (S.quiet ? 0.9 : 1);
       u.pitch = S.quiet ? 0.95 : 1.05;
       u.volume = S.quiet ? 0.8 : 1;
-      u.onstart = () => { started = true; };
-      u.onend = u.onerror = () => { if (!started && attempt < 2 && me === hushN) retry(); else fin(); };
+      u.onstart = () => { started = true; lastSpeech = 'started'; };
+      u.onerror = e => { lastSpeech = 'error: ' + (e && e.error || '?'); end(); };
+      const end = () => { if (!started && Date.now() - t0 < 700 && attempt < 2 && me === hushN) retry(); else fin(); };
+      u.onend = () => { if (!started && lastSpeech !== 'started') lastSpeech = 'ended without sound'; end(); };
       sayOne.last = u;   // keep a reference, or Safari may drop the end event
-      try { synth.resume(); } catch (e) {}
-      synth.speak(u);
+      try { if (synth.paused) synth.resume(); } catch (e) {}
+      lastSpeech = 'sent'; t0 = Date.now(); synth.speak(u);
     };
     const t = setTimeout(fin, 3000 + text.length * 110 / S.rate);
-    const w = setTimeout(() => { if (!started && !done && attempt < 2 && me === hushN) { cancelNow(); retry(); } }, 2000);
+    const w = setTimeout(() => { if (!started && !done && !synth.speaking && attempt < 2 && me === hushN) { cancelNow(); retry(); } }, 2000);
     const gap = 250 - (Date.now() - cancelAt);
     gap > 0 ? setTimeout(go, gap) : go();
   });
@@ -356,14 +372,7 @@ async function say(text, lang) {
   }
 }
 const hush = () => { hushN++; if (synth && (synth.speaking || synth.pending)) cancelNow(); };
-// iPhone only lets a page speak after speech has started inside a tap. Do that on the first tap, silently.
-let unlocked = false;
-const unlock = () => {
-  if (unlocked || !synth) return; unlocked = true;
-  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } catch (e) {}
-  audio();
-};
-['touchend', 'click'].forEach(ev => document.addEventListener(ev, unlock, true));
+
 // Letter names to speak. Lowercase, so the voice says "B" and not "capital B"; a lone "a" is read as "uh", so A is spelled out.
 const LN = Object.fromEntries([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(L => [L, L.toLowerCase()])); LN.A = 'ay';
 
@@ -427,71 +436,71 @@ const feelPic = p => { const f = FEELINGS.find(x => x[1] === p); return f && pho
 
 // 1. What doesn't belong?
 const ODD = [
-  { s: [[['👮'], "This is David. David is a police officer."], [['👮', '🚓'], "David drives a police car. Wee-woo!"], [['svg:police'], "He wears a police uniform, and he works at the police station."]], q: "Which one does NOT belong with David?", ch: [['🚒', 'fire truck'], ['👮', 'police officer'], ['🚓', 'police car'], ['svg:police', 'police station']], why: "The fire truck belongs to the firefighters." },
-  { s: [[['🧑‍🚒'], "This is Maria. Maria is a firefighter."], [['🚒'], "She rides a big red fire truck."], [['svg:fire', '🧯'], "She works at the fire station. She helps put out fires."]], q: "Which one does NOT belong with Maria?", ch: [['🛒', 'shopping cart'], ['🧑‍🚒', 'firefighter'], ['🚒', 'fire truck'], ['svg:fire', 'fire station']], why: "A shopping cart goes to the supermarket." },
-  { s: [[['🧑‍⚕️'], "This is Doctor Lee."], [['🏥'], "She works at the hospital."], [['🚑', '🩺'], "She helps sick people feel better."]], q: "Which one does NOT belong with Doctor Lee?", ch: [['🚜', 'tractor'], ['🧑‍⚕️', 'doctor'], ['🏥', 'hospital'], ['🚑', 'ambulance']], why: "A tractor works on the farm." },
-  { s: [[['👴', '🚜'], "Grandpa Joe has a farm."], [['🐄', '🐖', '🐓'], "He has a cow, a pig, and a chicken. Moo! Oink! Cluck!"]], q: "Which animal is NOT from the farm?", ch: [['🐙', 'octopus'], ['🐄', 'cow'], ['🐖', 'pig'], ['🐓', 'chicken']], why: "The octopus is from the sea." },
+  { s: [[['👮🏻'], "This is David. David is a police officer."], [['👮🏻', '🚓'], "David drives a police car. Wee-woo!"], [['svg:police'], "He wears a police uniform, and he works at the police station."]], q: "Which one does NOT belong with David?", ch: [['🚒', 'fire truck'], ['👮🏻', 'police officer'], ['🚓', 'police car'], ['svg:police', 'police station']], why: "The fire truck belongs to the firefighters." },
+  { s: [[['🧑🏻‍🚒'], "This is Maria. Maria is a firefighter."], [['🚒'], "She rides a big red fire truck."], [['svg:fire', '🧯'], "She works at the fire station. She helps put out fires."]], q: "Which one does NOT belong with Maria?", ch: [['🛒', 'shopping cart'], ['🧑🏻‍🚒', 'firefighter'], ['🚒', 'fire truck'], ['svg:fire', 'fire station']], why: "A shopping cart goes to the supermarket." },
+  { s: [[['🧑🏻‍⚕️'], "This is Doctor Lee."], [['🏥'], "She works at the hospital."], [['🚑', '🩺'], "She helps sick people feel better."]], q: "Which one does NOT belong with Doctor Lee?", ch: [['🚜', 'tractor'], ['🧑🏻‍⚕️', 'doctor'], ['🏥', 'hospital'], ['🚑', 'ambulance']], why: "A tractor works on the farm." },
+  { s: [[['👴🏻', '🚜'], "Grandpa Joe has a farm."], [['🐄', '🐖', '🐓'], "He has a cow, a pig, and a chicken. Moo! Oink! Cluck!"]], q: "Which animal is NOT from the farm?", ch: [['🐙', 'octopus'], ['🐄', 'cow'], ['🐖', 'pig'], ['🐓', 'chicken']], why: "The octopus is from the sea." },
   { s: [[['🌊'], "Let's go under the sea."], [['🐠', '🐳', '🐙'], "Fish, whales, and octopuses swim in the water."]], q: "Which animal is NOT from the sea?", ch: [['🦁', 'lion'], ['🐠', 'fish'], ['🐳', 'whale'], ['🐙', 'octopus']], why: "A lion walks on land, not in the sea." },
   { s: [[['🧺'], "Mommy has a basket of fruit."], [['🍎', '🍌', '🍇'], "An apple, a banana, and some grapes. Yum!"]], q: "Which one is NOT a fruit?", ch: [['🚗', 'car'], ['🍎', 'apple'], ['🍌', 'banana'], ['🍇', 'grapes']], why: "A car is not a fruit. We can't eat a car!" },
-  { s: [[['🧑‍🚀'], "This is Amy. Amy is an astronaut."], [['🚀'], "She flies a rocket up, up, up into space."], [['🌕'], "Her mission is to land on the moon!"]], q: "Which one does NOT belong on Amy's space mission?", ch: [['🚲', 'bicycle'], ['🧑‍🚀', 'astronaut'], ['🚀', 'rocket'], ['🌕', 'moon']], why: "A bicycle can't fly to the moon." },
+  { s: [[['🧑🏻‍🚀'], "This is Amy. Amy is an astronaut."], [['🚀'], "She flies a rocket up, up, up into space."], [['🌕'], "Her mission is to land on the moon!"]], q: "Which one does NOT belong on Amy's space mission?", ch: [['🚲', 'bicycle'], ['🧑🏻‍🚀', 'astronaut'], ['🚀', 'rocket'], ['🌕', 'moon']], why: "A bicycle can't fly to the moon." },
   { s: [[['🏪', '🛒'], "Daddy goes to the supermarket. He pushes a cart."], [['🥛', '🍞', '🥚'], "He buys milk, bread, and eggs."]], q: "Which one do we NOT buy at the supermarket?", ch: [['🐘', 'elephant'], ['🛒', 'cart'], ['🥛', 'milk'], ['🍞', 'bread']], why: "There are no elephants at the supermarket. Silly!" },
-  { s: [[['🏫'], "It's time for school!"], [['🧑‍🏫'], "Miss Rosa is a teacher."], [['🎒', '🖍️', '📚'], "At school we have a backpack, crayons, and books."]], q: "Which one does NOT belong at school?", ch: [['🛁', 'bathtub'], ['🎒', 'backpack'], ['🖍️', 'crayons'], ['📚', 'books']], why: "A bathtub stays at home." },
+  { s: [[['🏫'], "It's time for school!"], [['🧑🏻‍🏫'], "Miss Rosa is a teacher."], [['🎒', '🖍️', '📚'], "At school we have a backpack, crayons, and books."]], q: "Which one does NOT belong at school?", ch: [['🛁', 'bathtub'], ['🎒', 'backpack'], ['🖍️', 'crayons'], ['📚', 'books']], why: "A bathtub stays at home." },
   { s: [[['🌋'], "A long, long time ago..."], [['🦕', '🦖'], "Big dinosaurs walked on the earth. Stomp, stomp!"], [['🥚'], "Baby dinosaurs came out of eggs."]], q: "Which one does NOT belong with the dinosaurs?", ch: [['🚗', 'car'], ['🦕', 'long-neck dinosaur'], ['🦖', 'T. rex'], ['🥚', 'dinosaur egg']], why: "Long ago, there were dinosaurs but no cars." },
   { s: [[['🎨'], "Let's look for the color red."], [['🍎', '🍓', '🚒'], "An apple is red. A strawberry is red. A fire truck is red!"]], q: "Which one is NOT red?", ch: [['🫐', 'blueberries'], ['🍎', 'apple'], ['🍓', 'strawberry'], ['🚒', 'fire truck']], why: "Blueberries are blue." },
   { s: [[['shp:circle:#F4A261'], "This is a circle. It is round, round, round."]], q: "Which shape is NOT a circle?", ch: [['shp:triangle:#7FB7D6', 'triangle'], ['shp:circle:#E9C46A', 'circle'], ['shp:circle:#90C99B', 'circle'], ['shp:circle:#E58F7A', 'circle']], why: "That's a triangle. It has three sides." },
   { s: [[['shp:star:#F2C14E'], "This is a star. It has five points."]], q: "Which shape is NOT a star?", ch: [['shp:square:#90C99B', 'square'], ['shp:star:#F2C14E', 'star'], ['shp:star:#E58F7A', 'star'], ['shp:star:#7FB7D6', 'star']], why: "That's a square. It has four sides." },
   { s: [[['❄️', '⛄'], "Brrr! It is snowy and cold."], [['🧣', '🧤', '🧥'], "We wear a scarf, mittens, and a warm coat."]], q: "Which one do we NOT wear in the snow?", ch: [['🩳', 'shorts'], ['🧣', 'scarf'], ['🧤', 'mittens'], ['🧥', 'coat']], why: "Shorts are for hot summer days." },
   { s: [[['🗽', '🚇'], "In New York City, we ride the subway."], [['bul:A', 'bul:C', 'bul:E'], "The A train, the C train, and the E train are all blue."]], q: "Which train is NOT blue?", ch: [['bul:1', '1 train'], ['bul:A', 'A train'], ['bul:C', 'C train'], ['bul:E', 'E train']], why: "The 1 train is red." },
-  { s: [[['🛤️'], "Choo choo! Trains go on train tracks."], [['🚂', '🚆', '🚇'], "A steam train, a fast train, and a subway train."]], q: "Which one does NOT go on train tracks?", ch: [['⛵', 'sailboat'], ['🚂', 'steam train'], ['🚆', 'train'], ['🚇', 'subway']], why: "A sailboat goes on the water." },
+  { s: [[['🛤️'], "Choo choo! Trains go on train tracks."], [['🚂', '🚆', '🚇'], "A steam train, an express train, and a subway train."]], q: "Which one does NOT go on train tracks?", ch: [['⛵', 'sailboat'], ['🚂', 'steam train'], ['🚆', 'express train'], ['🚇', 'subway']], why: "A sailboat goes on the water." },
   { s: [[['🏟️'], "Let's play ball!"], [['⚽', '🏀', '⚾'], "Soccer, basketball, and baseball. Kick, bounce, swing!"]], q: "Which one is NOT a ball?", ch: [['🍌', 'banana'], ['⚽', 'soccer ball'], ['🏀', 'basketball'], ['⚾', 'baseball']], why: "A banana is a snack, not a ball." },
-  { s: [[['🧧', '🏮'], "Happy Lunar New Year! We get red envelopes and hang lanterns."], [['🐉', '🥟'], "We watch the dragon dance and eat dumplings."]], q: "Which one does NOT belong with Lunar New Year?", ch: [['🎃', 'pumpkin'], ['🧧', 'red envelope'], ['🏮', 'lantern'], ['🐉', 'dragon']], why: "The pumpkin is for Halloween." },
-  { s: [[['🎄'], "Christmas is in December."], [['🎅', '🎁', '⛄'], "Santa brings presents, and we build a snowman."]], q: "Which one does NOT belong with Christmas?", ch: [['🥮', 'mooncake'], ['🎅', 'Santa'], ['🎁', 'present'], ['⛄', 'snowman']], why: "Mooncakes are for the Mid-Autumn Festival." },
+  { s: [[['🧧', '🏮'], "Happy Lunar New Year! We get red envelopes and hang lanterns."], [['🦁', '🥣'], "We watch the lion dance and eat tangyuan, sweet rice balls in soup."]], q: "Which one does NOT belong with Lunar New Year?", ch: [['🎃', 'pumpkin'], ['🧧', 'red envelope'], ['🏮', 'lantern'], ['🦁', 'lion dance']], why: "The pumpkin is for Halloween." },
+  { s: [[['🎄'], "Christmas is in December."], [['🎅🏻', '🎁', '⛄'], "Santa brings presents, and we build a snowman."]], q: "Which one does NOT belong with Christmas?", ch: [['🥮', 'mooncake'], ['🎅🏻', 'Santa'], ['🎁', 'present'], ['⛄', 'snowman']], why: "Mooncakes are for the Mid-Autumn Festival." },
   { s: [[['🌳'], "Let's go to the park!"], [['🛝', 'svg:swing', 'svg:climb'], "We slide down the slide, ride the swing, and climb the climbing frame."]], q: "Which one is NOT at the park?", ch: [['🛏️', 'bed'], ['🛝', 'slide'], ['svg:swing', 'swing'], ['svg:climb', 'climbing frame']], why: "A bed is at home. We sleep in a bed." },
   { s: [[['🌱'], "Lily has a garden."], [['🌷', '🌻', '🌹'], "Tulips, sunflowers, and roses grow in her garden."]], q: "Which one is NOT a flower?", ch: [['🔨', 'hammer'], ['🌷', 'tulip'], ['🌻', 'sunflower'], ['🌹', 'rose']], why: "A hammer is a tool, not a flower." }
 ];
 
 // 2. Story questions
 const STORY = [
-  { s: [[['🧑‍🍳'], "Sam is a chef. He works in a restaurant."], [['🍜'], "He wears a tall white hat, and he cooks yummy noodles."]], q: "WHO cooks the noodles?", ch: [['🧑‍🍳', 'chef'], ['👮', 'police officer'], ['🧑‍🚀', 'astronaut'], ['🧑‍🌾', 'farmer']], why: "Sam the chef cooks the noodles." },
-  { s: [[['📅'], "Every Sunday, we visit Grandma."], [['👵', '🥟'], "Grandma makes yummy dumplings for the whole family."]], q: "WHO makes the dumplings?", ch: [['👵', 'Grandma'], ['👶', 'baby'], ['🐶', 'puppy'], ['👮', 'police officer']], why: "Grandma makes the dumplings." },
-  { s: [[['🌧️'], "It is raining outside."], [['👧', '🥾'], "Lily puts on her rain boots."], [['☂️'], "She takes her umbrella. Now she stays dry!"]], q: "WHAT does Lily take in the rain?", ch: [['☂️', 'umbrella'], ['🕶️', 'sunglasses'], ['⚽', 'ball'], ['🎈', 'balloon']], why: "Lily takes her umbrella." },
+  { s: [[['🧑🏻‍🍳'], "Sam is a chef. He works in a restaurant."], [['🍜'], "He wears a tall white hat, and he cooks yummy noodles."]], q: "WHO cooks the noodles?", ch: [['🧑🏻‍🍳', 'chef'], ['👮🏻', 'police officer'], ['🧑🏻‍🚀', 'astronaut'], ['🧑🏻‍🌾', 'farmer']], why: "Sam the chef cooks the noodles." },
+  { s: [[['📅'], "Every Sunday, we visit Grandma."], [['👵🏻', '🥟'], "Grandma makes yummy dumplings for the whole family."]], q: "WHO makes the dumplings?", ch: [['👵🏻', 'Grandma'], ['👶🏻', 'baby'], ['🐶', 'puppy'], ['👮🏻', 'police officer']], why: "Grandma makes the dumplings." },
+  { s: [[['🌧️'], "It is raining outside."], [['👧🏻', '🥾'], "Lily puts on her rain boots."], [['☂️'], "She takes her umbrella. Now she stays dry!"]], q: "WHAT does Lily take in the rain?", ch: [['☂️', 'umbrella'], ['🕶️', 'sunglasses'], ['⚽', 'ball'], ['🎈', 'balloon']], why: "Lily takes her umbrella." },
   { s: [[['🌕', '🏮'], "At the Mid-Autumn Festival, the moon is big and round. Families carry lanterns."], [['🥮'], "They eat sweet mooncakes. Yum!"]], q: "WHAT do families eat at the Mid-Autumn Festival?", ch: [['🥮', 'mooncake'], ['🎃', 'pumpkin'], ['🌭', 'hot dog'], ['🍉', 'watermelon']], why: "They eat mooncakes." },
-  { s: [[['👧', '🌰'], "Nina plants a little seed."], [['💧', '☀️'], "She gives it water and sunshine."], [['🌱'], "It grows, and grows, and grows..."]], q: "WHAT does the seed grow into?", ch: [['🌻', 'sunflower'], ['🚗', 'car'], ['🐟', 'fish'], ['🍕', 'pizza']], why: "The seed grows into a big sunflower." },
+  { s: [[['👧🏻', '🌰'], "Nina plants a little seed."], [['💧', '☀️'], "She gives it water and sunshine."], [['🌱'], "It grows, and grows, and grows..."]], q: "WHAT does the seed grow into?", ch: [['🌻', 'sunflower'], ['🚗', 'car'], ['🐟', 'fish'], ['🍕', 'pizza']], why: "The seed grows into a big sunflower." },
   { s: [[['📅'], "Today is Saturday. There is no school today."], [['🛝', 'svg:swing', 'svg:climb'], "Ava goes to the park with Mommy. There is a slide, a swing, and a climbing frame."], [['⚽'], "Ava kicks the ball. She plays soccer!"]], q: "WHAT does Ava play?", ch: [['⚽', 'soccer'], ['🏀', 'basketball'], ['🎾', 'tennis'], ['🏈', 'football']], why: "Ava plays soccer." },
-  { s: [[['👦', '👨', '🚇'], "Max and his dad take the subway."], [['bul:2'], "They ride the 2 train all the way to the zoo."], [['🦁'], "They see a big lion. Roar!"]], q: "WHERE do Max and Dad go?", ch: [['🦁', 'zoo'], ['🏥', 'hospital'], ['🏫', 'school'], ['🏖️', 'beach']], why: "They go to the zoo." },
-  { s: [[['🧑‍🚀'], "Kai is an astronaut. He puts on his space suit."], [['🚀'], "Three, two, one, blast off!"], [['🌕'], "The rocket lands on the moon."]], q: "WHERE does Kai's rocket land?", ch: [['🌕', 'moon'], ['🏫', 'school'], ['🌊', 'ocean'], ['🏪', 'store']], why: "Kai's rocket lands on the moon." },
+  { s: [[['👦🏻', '👨🏻', '🚇'], "Max and his dad take the subway."], [['bul:2'], "They ride the 2 train all the way to the zoo."], [['🦁'], "They see a big lion. Roar!"]], q: "WHERE do Max and Dad go?", ch: [['🦁', 'zoo'], ['🏥', 'hospital'], ['🏫', 'school'], ['🏖️', 'beach']], why: "They go to the zoo." },
+  { s: [[['🧑🏻‍🚀'], "Kai is an astronaut. He puts on his space suit."], [['🚀'], "Three, two, one, blast off!"], [['🌕'], "The rocket lands on the moon."]], q: "WHERE does Kai's rocket land?", ch: [['🌕', 'moon'], ['🏫', 'school'], ['🌊', 'ocean'], ['🏪', 'store']], why: "Kai's rocket lands on the moon." },
   { s: [[['clk:12'], "Ding! It's twelve o'clock."], [['🥪'], "Ben eats his lunch at twelve o'clock. Both clock hands point up."]], q: "WHEN does Ben eat lunch? Find twelve o'clock.", ch: [['clk:12', "12 o'clock"], ['clk:3', "3 o'clock"], ['clk:6', "6 o'clock"], ['clk:9', "9 o'clock"]], why: "Ben eats lunch at twelve o'clock." },
   { s: [[['🌙', '⭐'], "It is dark outside. The moon and stars come out."], [['🛏️', '😴'], "It's time to sleep. Good night!"]], q: "WHEN do we go to sleep?", ch: [['🌙', 'night'], ['🌅', 'morning'], ['☀️', 'daytime'], ['🌈', 'rainbow day']], why: "We sleep at night." },
   { s: [[['🍂'], "In October, the leaves fall down from the trees."], [['🎃'], "We carve a pumpkin for Halloween. Boo!"]], q: "WHEN do we carve pumpkins?", ch: [['🍂', 'October, in the fall'], ['❄️', 'winter'], ['🌸', 'spring'], ['🏖️', 'summer']], why: "We carve pumpkins in October, in the fall." },
-  { s: [[['👵'], "Grandma wants to visit us in the city."], [['🚇'], "She rides the subway. Stand clear of the closing doors, please!"]], q: "HOW does Grandma come to the city?", ch: [['🚇', 'subway'], ['✈️', 'airplane'], ['⛵', 'boat'], ['🚜', 'tractor']], why: "Grandma rides the subway." },
-  { s: [[['🔔'], "Ding, ding, ding! The bell rings at the fire station."], [['🧑‍🚒'], "The firefighters put on their helmets."], [['🚒'], "They jump on the fire truck and go!"]], q: "HOW do the firefighters go to the fire?", ch: [['🚒', 'fire truck'], ['🚲', 'bicycle'], ['🛴', 'scooter'], ['🚀', 'rocket']], why: "They go on the fire truck." },
-  { s: [[['👦', '🎈'], "Leo has a red balloon."], [['🌬️', '🎈'], "Whoosh! It is very windy. The balloon flies away."], [['😢'], "Leo is sad."]], q: "WHY is Leo sad?", ch: [['🎈', 'balloon flew away'], ['🍰', 'cake'], ['🎁', 'present'], ['🐶', 'puppy']], why: "Leo is sad because his balloon flew away." },
-  { s: [[['☀️', '🥵'], "It is a very hot day."], [['👧', '🧢'], "Zoe puts on her sun hat."], [['🏖️'], "She goes to the beach to play in the water."]], q: "WHY does Zoe go to the beach?", ch: [['🥵', 'it is hot'], ['❄️', 'it is snowy'], ['🌙', 'it is bedtime'], ['🤒', 'she is sick']], why: "Zoe goes to the beach because it is hot." },
-  { s: [[['👧'], "Ava wants to play outside."], [['🌧️'], "But it is raining very hard."], [['🏠'], "Ava has to stay inside. She is sad."]], q: "WHY is Ava sad?", ch: [['🌧️', 'it is raining'], ['🎂', 'birthday cake'], ['🐶', 'puppy'], ['☀️', 'sunny day']], why: "Ava is sad because it is raining." },
-  { s: [[['👦', '🤒'], "Leo feels very hot. His head hurts."], [['🧑‍⚕️'], "Mommy takes Leo to the doctor."]], q: "WHY does Leo go to the doctor?", ch: [['🤒', 'he is sick'], ['🎂', 'a party'], ['⚽', 'to play ball'], ['🛒', 'to shop']], why: "Leo goes to the doctor because he is sick." },
-  { s: [[['🧒', '🍽️'], "Ben did not eat his lunch."], [['🍎'], "Now his tummy is rumbling. He eats an apple."]], q: "WHY does Ben eat an apple?", ch: [['😋', 'he is hungry'], ['😴', 'he is sleepy'], ['🥶', 'he is cold'], ['🎉', 'it is a party']], why: "Ben eats because he is hungry." },
-  { s: [[['❄️'], "It is snowy and very cold outside."], [['👧', '🧥'], "Mia puts on her warm coat and mittens."]], q: "WHY does Mia wear a coat?", ch: [['❄️', 'it is cold'], ['☀️', 'it is hot'], ['🌙', 'it is night'], ['🎂', 'her birthday']], why: "Mia wears a coat because it is cold." }
+  { s: [[['👵🏻'], "Grandma wants to visit us in the city."], [['🚇'], "She rides the subway. Stand clear of the closing doors, please!"]], q: "HOW does Grandma come to the city?", ch: [['🚇', 'subway'], ['✈️', 'airplane'], ['⛵', 'boat'], ['🚜', 'tractor']], why: "Grandma rides the subway." },
+  { s: [[['🔔'], "Ding, ding, ding! The bell rings at the fire station."], [['🧑🏻‍🚒'], "The firefighters put on their helmets."], [['🚒'], "They jump on the fire truck and go!"]], q: "HOW do the firefighters go to the fire?", ch: [['🚒', 'fire truck'], ['🚲', 'bicycle'], ['🛴', 'scooter'], ['🚀', 'rocket']], why: "They go on the fire truck." },
+  { s: [[['👦🏻', '🎈'], "Leo has a red balloon."], [['🌬️', '🎈'], "Whoosh! It is very windy. The balloon flies away."], [['😢'], "Leo is sad."]], q: "WHY is Leo sad?", ch: [['🎈', 'balloon flew away'], ['🍰', 'cake'], ['🎁', 'present'], ['🐶', 'puppy']], why: "Leo is sad because his balloon flew away." },
+  { s: [[['☀️', '🥵'], "It is a very hot day."], [['👧🏻', '🧢'], "Zoe puts on her sun hat."], [['🏖️'], "She goes to the beach to play in the water."]], q: "WHY does Zoe go to the beach?", ch: [['🥵', 'it is hot'], ['❄️', 'it is snowy'], ['🌙', 'it is bedtime'], ['🤒', 'she is sick']], why: "Zoe goes to the beach because it is hot." },
+  { s: [[['👧🏻'], "Ava wants to play outside."], [['🌧️'], "But it is raining very hard."], [['🏠'], "Ava has to stay inside. She is sad."]], q: "WHY is Ava sad?", ch: [['🌧️', 'it is raining'], ['🎂', 'birthday cake'], ['🐶', 'puppy'], ['☀️', 'sunny day']], why: "Ava is sad because it is raining." },
+  { s: [[['👦🏻', '🤒'], "Leo feels very hot. His head hurts."], [['🧑🏻‍⚕️'], "Mommy takes Leo to the doctor."]], q: "WHY does Leo go to the doctor?", ch: [['🤒', 'he is sick'], ['🎂', 'a party'], ['⚽', 'to play ball'], ['🛒', 'to shop']], why: "Leo goes to the doctor because he is sick." },
+  { s: [[['🧒🏻', '🍽️'], "Ben did not eat his lunch."], [['🍎'], "Now his tummy is rumbling. He eats an apple."]], q: "WHY does Ben eat an apple?", ch: [['😋', 'he is hungry'], ['😴', 'he is sleepy'], ['🥶', 'he is cold'], ['🎉', 'it is a party']], why: "Ben eats because he is hungry." },
+  { s: [[['❄️'], "It is snowy and very cold outside."], [['👧🏻', '🧥'], "Mia puts on her warm coat and mittens."]], q: "WHY does Mia wear a coat?", ch: [['❄️', 'it is cold'], ['☀️', 'it is hot'], ['🌙', 'it is night'], ['🎂', 'her birthday']], why: "Mia wears a coat because it is cold." }
 ];
 
 // 3. Feelings & hellos
 const FEEL = [
-  { s: [[['👧', '🍦'], "Mia has an ice cream cone."], [['🍦'], "Oh no! The ice cream falls on the ground. Splat!"]], q: "How does Mia feel?", ch: [['😢', 'sad'], ['😄', 'happy'], ['😠', 'angry'], ['😴', 'sleepy']], why: "Mia feels sad. It's okay to feel sad. A hug can help." },
+  { s: [[['👧🏻', '🍦'], "Mia has an ice cream cone."], [['🍦'], "Oh no! The ice cream falls on the ground. Splat!"]], q: "How does Mia feel?", ch: [['😢', 'sad'], ['😄', 'happy'], ['😠', 'angry'], ['😴', 'sleepy']], why: "Mia feels sad. It's okay to feel sad. A hug can help." },
   { s: [[['🎁'], "It's Leo's birthday! He opens a present."], [['🚂'], "It's a toy train! Choo choo!"]], q: "How does Leo feel?", ch: [['😄', 'happy'], ['😢', 'sad'], ['😠', 'angry'], ['😨', 'scared']], why: "Leo feels happy!" },
-  { s: [[['⛈️'], "Boom! Crash! Loud thunder in the dark night."], [['🧒'], "Sam hides under his blanket."]], q: "How does Sam feel?", ch: [['😨', 'scared'], ['😄', 'happy'], ['😴', 'sleepy'], ['😠', 'angry']], why: "Sam feels scared. A hug from Mommy helps." },
-  { s: [[['👧', '🧱'], "Amy builds a tall tower with blocks."], [['💥'], "Ben knocks it down on purpose!"]], q: "How does Amy feel?", ch: [['😠', 'angry'], ['😄', 'happy'], ['😴', 'sleepy'], ['😮', 'surprised']], why: "Amy feels angry. She can say, please stop. Take a deep breath." },
-  { s: [[['👴', '🚪'], "Grandpa opens the door."], [['🎉', '🎂'], "SURPRISE! Everyone is there with a big cake!"]], q: "How does Grandpa feel?", ch: [['😮', 'surprised'], ['😢', 'sad'], ['😠', 'angry'], ['😴', 'sleepy']], why: "Grandpa feels surprised!" },
+  { s: [[['⛈️'], "Boom! Crash! Loud thunder in the dark night."], [['🧒🏻'], "Sam hides under his blanket."]], q: "How does Sam feel?", ch: [['😨', 'scared'], ['😄', 'happy'], ['😴', 'sleepy'], ['😠', 'angry']], why: "Sam feels scared. A hug from Mommy helps." },
+  { s: [[['👧🏻', '🧱'], "Amy builds a tall tower with blocks."], [['💥'], "Ben knocks it down on purpose!"]], q: "How does Amy feel?", ch: [['😠', 'angry'], ['😄', 'happy'], ['😴', 'sleepy'], ['😮', 'surprised']], why: "Amy feels angry. She can say, please stop. Take a deep breath." },
+  { s: [[['👴🏻', '🚪'], "Grandpa opens the door."], [['🎉', '🎂'], "SURPRISE! Everyone is there with a big cake!"]], q: "How does Grandpa feel?", ch: [['😮', 'surprised'], ['😢', 'sad'], ['😠', 'angry'], ['😴', 'sleepy']], why: "Grandpa feels surprised!" },
   { s: [[['🌙'], "It is late at night."], [['🧸', '🥱'], "Lucy yawns. Her eyes feel heavy."]], q: "How does Lucy feel?", ch: [['😴', 'sleepy'], ['😄', 'happy'], ['😠', 'angry'], ['😨', 'scared']], why: "Lucy feels sleepy. Time for bed!" },
-  { s: [[['🐶'], "A fluffy puppy runs to Noah."], [['👦'], "Lick, lick! The puppy wants to play."]], q: "How does Noah feel?", ch: [['😄', 'happy'], ['😢', 'sad'], ['😠', 'angry'], ['😴', 'sleepy']], why: "Noah feels happy!" },
-  { s: [[['👧', '🔍'], "Zoe looks and looks everywhere."], [['🧸'], "Her teddy bear is lost. She can't find it."]], q: "How does Zoe feel?", ch: [['😢', 'sad'], ['😄', 'happy'], ['😮', 'surprised'], ['😴', 'sleepy']], why: "Zoe feels sad. We can help her look." },
-  { s: [[['🐕'], "A big dog barks loudly at Kai. Woof! Woof!"], [['🧒'], "Kai holds Daddy's hand very tight."]], q: "How does Kai feel?", ch: [['😨', 'scared'], ['😄', 'happy'], ['😴', 'sleepy'], ['😠', 'angry']], why: "Kai feels scared. Daddy keeps him safe." },
-  { s: [[['🧩'], "Ella works on her puzzle for a long time."], [['👧'], "She puts in the last piece. She did it!"]], q: "How does Ella feel?", ch: [['😄', 'happy'], ['😢', 'sad'], ['😨', 'scared'], ['😠', 'angry']], why: "Ella feels happy and proud!" },
-  { s: [[['👦', '🧃'], "Max is drinking his juice."], [['👧'], "His sister grabs it away without asking!"]], q: "How does Max feel?", ch: [['😠', 'angry'], ['😄', 'happy'], ['😴', 'sleepy'], ['😮', 'surprised']], why: "Max feels angry. He can say, please give it back." },
-  { s: [[['👧', '📦'], "Mia opens a big box."], [['🐶'], "A puppy jumps out!"]], q: "How does Mia feel?", ch: [['😮', 'surprised'], ['😢', 'sad'], ['😠', 'angry'], ['😴', 'sleepy']], why: "Mia feels surprised!" }
+  { s: [[['🐶'], "A fluffy puppy runs to Noah."], [['👦🏻'], "Lick, lick! The puppy wants to play."]], q: "How does Noah feel?", ch: [['😄', 'happy'], ['😢', 'sad'], ['😠', 'angry'], ['😴', 'sleepy']], why: "Noah feels happy!" },
+  { s: [[['👧🏻', '🔍'], "Zoe looks and looks everywhere."], [['🧸'], "Her teddy bear is lost. She can't find it."]], q: "How does Zoe feel?", ch: [['😢', 'sad'], ['😄', 'happy'], ['😮', 'surprised'], ['😴', 'sleepy']], why: "Zoe feels sad. We can help her look." },
+  { s: [[['🐕'], "A big dog barks loudly at Kai. Woof! Woof!"], [['🧒🏻'], "Kai holds Daddy's hand very tight."]], q: "How does Kai feel?", ch: [['😨', 'scared'], ['😄', 'happy'], ['😴', 'sleepy'], ['😠', 'angry']], why: "Kai feels scared. Daddy keeps him safe." },
+  { s: [[['🧩'], "Ella works on her puzzle for a long time."], [['👧🏻'], "She puts in the last piece. She did it!"]], q: "How does Ella feel?", ch: [['😄', 'happy'], ['😢', 'sad'], ['😨', 'scared'], ['😠', 'angry']], why: "Ella feels happy and proud!" },
+  { s: [[['👦🏻', '🧃'], "Max is drinking his juice."], [['👧🏻'], "His sister grabs it away without asking!"]], q: "How does Max feel?", ch: [['😠', 'angry'], ['😄', 'happy'], ['😴', 'sleepy'], ['😮', 'surprised']], why: "Max feels angry. He can say, please give it back." },
+  { s: [[['👧🏻', '📦'], "Mia opens a big box."], [['🐶'], "A puppy jumps out!"]], q: "How does Mia feel?", ch: [['😮', 'surprised'], ['😢', 'sad'], ['😠', 'angry'], ['😴', 'sleepy']], why: "Mia feels surprised!" }
 ];
 const GREET = [
-  { s: [[['🌅', '🏫'], "It's morning. You walk into school."], [['🧑‍🏫'], "You see your teacher."]], q: "What do you say?", ch: [['🌅', 'Good morning!'], ['🌙', 'Good night!'], ['👋', 'Bye-bye!'], ['🥺', 'Sorry!']], why: "We say good morning in the morning." },
-  { s: [[['👵', '🎁'], "Grandma gives you a present."]], q: "What do you say?", ch: [['💝', 'Thank you!'], ['👋', 'Bye-bye!'], ['🌙', 'Good night!'], ['🥺', 'Sorry!']], why: "When someone gives us something, we say thank you." },
-  { s: [[['🧒', '🧒'], "Oops! You bump into your friend by accident."], [['🤕'], "Your friend says, ouch!"]], q: "What do you say?", ch: [['🥺', "I'm sorry!"], ['💝', 'Thank you!'], ['🌅', 'Good morning!'], ['🌙', 'Good night!']], why: "We say sorry when we hurt someone, even by accident." },
+  { s: [[['🌅', '🏫'], "It's morning. You walk into school."], [['🧑🏻‍🏫'], "You see your teacher."]], q: "What do you say?", ch: [['🌅', 'Good morning!'], ['🌙', 'Good night!'], ['👋', 'Bye-bye!'], ['🥺', 'Sorry!']], why: "We say good morning in the morning." },
+  { s: [[['👵🏻', '🎁'], "Grandma gives you a present."]], q: "What do you say?", ch: [['💝', 'Thank you!'], ['👋', 'Bye-bye!'], ['🌙', 'Good night!'], ['🥺', 'Sorry!']], why: "When someone gives us something, we say thank you." },
+  { s: [[['🧒🏻', '🧒🏻'], "Oops! You bump into your friend by accident."], [['🤕'], "Your friend says, ouch!"]], q: "What do you say?", ch: [['🥺', "I'm sorry!"], ['💝', 'Thank you!'], ['🌅', 'Good morning!'], ['🌙', 'Good night!']], why: "We say sorry when we hurt someone, even by accident." },
   { s: [[['🏠', '🚪'], "Playtime is over. Your friend is going home."]], q: "What do you say?", ch: [['👋', 'Bye-bye! See you!'], ['🌅', 'Good morning!'], ['🥺', 'Sorry!'], ['💝', 'Thank you!']], why: "We say bye-bye when a friend goes home." },
   { s: [[['🌙', '🛏️'], "It's bedtime. Mommy tucks you in."]], q: "What do you say?", ch: [['🌙', 'Good night!'], ['🌅', 'Good morning!'], ['👋', 'Bye-bye!'], ['🥺', 'Sorry!']], why: "At bedtime, we say good night." },
   { s: [[['🛝', 'svg:swing', 'svg:climb'], "At the park, you see a new friend."]], q: "What do you say?", ch: [['👋', "Hi! What's your name?"], ['🌙', 'Good night!'], ['🥺', 'Sorry!'], ['💝', 'Thank you!']], why: "We say hi, and ask their name." },
@@ -514,9 +523,9 @@ const SIMPLE = {
   "Let's look for the color red.": [["We look for red things.", "An apple is red. A strawberry is red. A fire truck is red."]],
   "This is a circle. It is round, round, round.": [["This is a circle. A circle is round."]],
   "Brrr! It is snowy and cold.": [["It is snowy. It is cold.", "We wear a scarf, mittens, and a coat."], 0, "We wear shorts when it is hot."],
-  "Choo choo! Trains go on train tracks.": [["Trains go on train tracks.", "A steam train, a fast train, and a subway train."]],
+  "Choo choo! Trains go on train tracks.": [["Trains go on train tracks.", "A steam train, an express train, and a subway train."]],
   "Let's play ball!": [["We play with balls.", "A soccer ball, a basketball, and a baseball."], 0, "A banana is food. A banana is not a ball."],
-  "Happy Lunar New Year! We get red envelopes and hang lanterns.": [["It is Lunar New Year. We get red envelopes. We hang lanterns.", "We watch the dragon dance. We eat dumplings."]],
+  "Happy Lunar New Year! We get red envelopes and hang lanterns.": [["It is Lunar New Year. We get red envelopes. We hang lanterns.", "We watch the lion dance. We eat tangyuan. Tangyuan are sweet rice balls in soup."]],
   "Christmas is in December.": [["Christmas is in December.", "Santa brings presents. We build a snowman."]],
   "Let's go to the park!": [["We go to the park.", "The park has a slide, a swing, and a climbing frame."], 0, "A bed is at home."],
   "Lily has a garden.": [["Lily has a garden.", "Tulips, sunflowers, and roses grow in the garden."]],
@@ -565,7 +574,7 @@ const BABY = [
   ['sm:🐱', 'kitten', '🐈', 'cat'], ['sm:🐤', 'chick', '🐔', 'hen'], ['sm:🐶', 'puppy', '🐕', 'dog'],
   ['sm:🐘', 'baby elephant', '🐘', 'elephant'], ['🐛', 'caterpillar', '🦋', 'butterfly', 'A caterpillar grows up to be a butterfly!'],
   ['sm:🐑', 'lamb', '🐑', 'sheep'], ['sm:🐴', 'foal', '🐎', 'horse', 'A baby horse is called a foal.'],
-  ['sm:🦘', 'joey', '🦘', 'kangaroo', 'A baby kangaroo rides in mommy\'s pouch!'], ['👶', 'baby', '👩', 'mommy'],
+  ['sm:🦘', 'joey', '🦘', 'kangaroo', 'A baby kangaroo rides in mommy\'s pouch!'], ['👶🏻', 'baby', '👩🏻', 'mommy'],
   ['sm:🦁', 'lion cub', '🦁', 'lion'], ['sm:🐷', 'piglet', '🐖', 'pig'], ['sm:🦆', 'duckling', '🦆', 'duck'], ['sm:🐳', 'baby whale', '🐋', 'whale']
 ];
 const OPP = [
@@ -603,7 +612,7 @@ const MATCH_SETS = [
   [['🍎', 'apple'], ['🍌', 'banana'], ['🍇', 'grapes'], ['🍓', 'strawberry'], ['🍊', 'orange'], ['🍉', 'watermelon'], ['🍐', 'pear'], ['🍑', 'peach'], ['🍍', 'pineapple'], ['🥝', 'kiwi']],
   [['🚒', 'fire truck'], ['🚓', 'police car'], ['🚌', 'bus'], ['🚂', 'train'], ['🚕', 'taxi'], ['✈️', 'airplane'], ['🚲', 'bicycle'], ['🚜', 'tractor'], ['⛵', 'sailboat'], ['🚑', 'ambulance']],
   [['🐠', 'fish'], ['🐙', 'octopus'], ['🐳', 'whale'], ['🦀', 'crab'], ['🐢', 'turtle'], ['🦈', 'shark'], ['🐬', 'dolphin'], ['🦑', 'squid'], ['🦞', 'lobster'], ['🐚', 'shell']],
-  [['🚀', 'rocket'], ['🌕', 'moon'], ['⭐', 'star'], ['🪐', 'planet'], ['🧑‍🚀', 'astronaut'], ['☀️', 'sun'], ['🛸', 'flying saucer'], ['🌍', 'earth'], ['☄️', 'comet'], ['🛰️', 'satellite']],
+  [['🚀', 'rocket'], ['🌕', 'moon'], ['⭐', 'star'], ['🪐', 'planet'], ['🧑🏻‍🚀', 'astronaut'], ['☀️', 'sun'], ['🛸', 'flying saucer'], ['🌍', 'earth'], ['☄️', 'comet'], ['🛰️', 'satellite']],
   [['🦕', 'long-neck dinosaur'], ['🦖', 'T. rex'], ['🥚', 'dinosaur egg'], ['🌋', 'volcano'], ['🐊', 'crocodile'], ['🦎', 'lizard'], ['🐉', 'dragon'], ['🌴', 'palm tree'], ['🦴', 'bone'], ['🐢', 'turtle']],
   [['⚽', 'soccer ball'], ['🏀', 'basketball'], ['⚾', 'baseball'], ['🎾', 'tennis ball'], ['🏈', 'football'], ['🏐', 'volleyball'], ['🏓', 'ping pong'], ['⛸️', 'ice skate'], ['🛹', 'skateboard'], ['🥅', 'goal']],
   [['☀️', 'sunny'], ['🌧️', 'rainy'], ['❄️', 'snowy'], ['🌈', 'rainbow'], ['⛅', 'cloudy'], ['🌬️', 'windy'], ['⛈️', 'stormy'], ['☂️', 'umbrella'], ['⛄', 'snowman'], ['🌙', 'night']],
@@ -617,9 +626,9 @@ function matchRound(set, n) { return { type: 'match', items: pickN(set, n / 2) }
 const ABC = [['A', '🍎', 'apple'], ['B', '🚌', 'bus'], ['C', '🐱', 'cat'], ['D', '🦖', 'dinosaur'], ['E', '🥚', 'egg'], ['F', '🐟', 'fish'], ['G', '🍇', 'grapes'], ['H', '🏠', 'house'], ['I', '🍦', 'ice cream'], ['J', '🧃', 'juice'], ['K', '🪁', 'kite'], ['L', '🦁', 'lion'], ['M', '🌕', 'moon'], ['N', '🪺', 'nest'], ['O', '🐙', 'octopus'], ['P', '🐷', 'pig'], ['Q', '👑', 'queen'], ['R', '🚀', 'rocket'], ['S', '☀️', 'sun'], ['T', '🚂', 'train'], ['U', '☂️', 'umbrella'], ['V', '🎻', 'violin'], ['W', '🐳', 'whale'], ['Y', '🪀', 'yo-yo'], ['Z', '🦓', 'zebra']];
 const WORDS = [['CAT', '🐱'], ['DOG', '🐶'], ['SUN', '☀️'], ['BUS', '🚌'], ['PIG', '🐷'], ['BEE', '🐝'], ['FISH', '🐟'], ['MOON', '🌕'], ['STAR', '⭐'], ['CAKE', '🎂'], ['FROG', '🐸'], ['DUCK', '🦆'], ['TRAIN', '🚆'], ['APPLE', '🍎'], ['ROBOT', '🤖'], ['TIGER', '🐯'], ['ROCKET', '🚀'], ['FLOWER', '🌸'], ['BANANA', '🍌'], ['PLANET', '🪐'], ['TURTLE', '🐢']];
 // Chinese writing: characters of 5 strokes or fewer, simplest first. [character, Jyutping (Cantonese), English, picture]
-const HANZI = [['一', 'jat1', 'one', '1️⃣'], ['二', 'ji6', 'two', '2️⃣'], ['三', 'saam1', 'three', '3️⃣'], ['十', 'sap6', 'ten', '🔟'], ['人', 'jan4', 'person', '🧍'], ['八', 'baat3', 'eight', '8️⃣'],
+const HANZI = [['一', 'jat1', 'one', '1️⃣'], ['二', 'ji6', 'two', '2️⃣'], ['三', 'saam1', 'three', '3️⃣'], ['十', 'sap6', 'ten', '🔟'], ['人', 'jan4', 'person', '🧍🏻'], ['八', 'baat3', 'eight', '8️⃣'],
   ['七', 'cat1', 'seven', '7️⃣'], ['九', 'gau2', 'nine', '9️⃣'], ['大', 'daai6', 'big', 'svg:big'], ['小', 'siu2', 'small', 'svg:small'], ['山', 'saan1', 'mountain', '⛰️'], ['口', 'hau2', 'mouth', '👄'],
-  ['上', 'soeng6', 'up', '⬆️'], ['下', 'haa6', 'down', '⬇️'], ['女', 'neoi5', 'girl', '👧'], ['子', 'zi2', 'child', '👶'], ['中', 'zung1', 'middle', '🎯'], ['火', 'fo2', 'fire', '🔥'],
+  ['上', 'soeng6', 'up', '⬆️'], ['下', 'haa6', 'down', '⬇️'], ['女', 'neoi5', 'girl', '👧🏻'], ['子', 'zi2', 'child', '👶🏻'], ['中', 'zung1', 'middle', '🎯'], ['火', 'fo2', 'fire', '🔥'],
   ['日', 'jat6', 'sun, day', '☀️'], ['月', 'jyut6', 'moon', '🌙'], ['木', 'muk6', 'tree', '🌳'], ['水', 'seoi2', 'water', '💧'], ['天', 'tin1', 'sky', '🌤️'], ['手', 'sau2', 'hand', '✋'],
   ['牛', 'ngau4', 'cow', '🐮'], ['心', 'sam1', 'heart', '❤️'], ['五', 'ng5', 'five', '5️⃣'], ['六', 'luk6', 'six', '6️⃣'], ['四', 'sei3', 'four', '4️⃣'], ['田', 'tin4', 'field', '🌾'],
   ['目', 'muk6', 'eye', '👁️'], ['石', 'sek6', 'stone', '🪨']];
@@ -628,7 +637,7 @@ const ZHNUM = ['一', '二', '三', '四', '五'];
 /* ---------- the word for each picture (text-first mode) ---------- */
 const WORD = {};
 const addW = (p, l) => { if (p && l && !WORD[p]) WORD[p] = l; };
-Object.entries({ '☀️': 'sun', '🌙': 'moon', '🌳': 'tree', '👮': 'police officer', '🚓': 'police car', 'svg:police': 'police station', '🧑‍🚒': 'firefighter', '🚒': 'fire truck', 'svg:fire': 'fire station', '🧯': 'fire extinguisher', '🧑‍⚕️': 'doctor', '🏥': 'hospital', '🚑': 'ambulance', '🩺': 'stethoscope', '👴': 'Grandpa', '🚜': 'tractor', '🐄': 'cow', '🐖': 'pig', '🐓': 'chicken', '🌊': 'sea', '🧺': 'basket', '🏪': 'supermarket', '🛒': 'cart', '🥛': 'milk', '🍞': 'bread', '🥚': 'egg', '🏫': 'school', '🧑‍🏫': 'teacher', '🎒': 'backpack', '🖍️': 'crayons', '📚': 'books', '🎨': 'colors', '❄️': 'snow', '🗽': 'Statue of Liberty', '🛤️': 'train tracks', '🏟️': 'stadium', '🎄': 'Christmas tree', '🛝': 'slide', 'svg:swing': 'swing', 'svg:climb': 'climbing frame', '🌱': 'sprout', '🍜': 'noodles', '📅': 'calendar', '👵': 'Grandma', '🌧️': 'rain', '👧': 'girl', '🥾': 'boots', '🌰': 'seed', '💧': 'water', '👦': 'boy', '👨': 'Dad', '🥪': 'sandwich', '⭐': 'stars', '🛏️': 'bed', '😴': 'sleepy', '🍂': 'leaves', '🔔': 'bell', '🌬️': 'windy', '🥵': 'hot', '🧢': 'hat', '🍦': 'ice cream', '⛈️': 'thunder', '🧒': 'child', '🧱': 'blocks', '💥': 'crash', '🚪': 'door', '🎉': 'party', '🎂': 'cake', '🧸': 'teddy bear', '🥱': 'yawn', '🌅': 'morning', '🤕': 'ouch', '🏠': 'home', '🍪': 'cookie', '🔍': 'looking', '🐕': 'dog', '🧩': 'puzzle', '🧃': 'juice', '📦': 'box', '🤒': 'sick', '🍽️': 'plate', '😋': 'hungry', '🧥': 'coat' }).forEach(([p, l]) => addW(p, l));
+Object.entries({ '🥣': 'tangyuan', '☀️': 'sun', '🌙': 'moon', '🌳': 'tree', '👮🏻': 'police officer', '🚓': 'police car', 'svg:police': 'police station', '🧑🏻‍🚒': 'firefighter', '🚒': 'fire truck', 'svg:fire': 'fire station', '🧯': 'fire extinguisher', '🧑🏻‍⚕️': 'doctor', '🏥': 'hospital', '🚑': 'ambulance', '🩺': 'stethoscope', '👴🏻': 'Grandpa', '🚜': 'tractor', '🐄': 'cow', '🐖': 'pig', '🐓': 'chicken', '🌊': 'sea', '🧺': 'basket', '🏪': 'supermarket', '🛒': 'cart', '🥛': 'milk', '🍞': 'bread', '🥚': 'egg', '🏫': 'school', '🧑🏻‍🏫': 'teacher', '🎒': 'backpack', '🖍️': 'crayons', '📚': 'books', '🎨': 'colors', '❄️': 'snow', '🗽': 'Statue of Liberty', '🛤️': 'train tracks', '🏟️': 'stadium', '🎄': 'Christmas tree', '🛝': 'slide', 'svg:swing': 'swing', 'svg:climb': 'climbing frame', '🌱': 'sprout', '🍜': 'noodles', '📅': 'calendar', '👵🏻': 'Grandma', '🌧️': 'rain', '👧🏻': 'girl', '🥾': 'boots', '🌰': 'seed', '💧': 'water', '👦🏻': 'boy', '👨🏻': 'Dad', '🥪': 'sandwich', '⭐': 'stars', '🛏️': 'bed', '😴': 'sleepy', '🍂': 'leaves', '🔔': 'bell', '🌬️': 'windy', '🥵': 'hot', '🧢': 'hat', '🍦': 'ice cream', '⛈️': 'thunder', '🧒🏻': 'child', '🧱': 'blocks', '💥': 'crash', '🚪': 'door', '🎉': 'party', '🎂': 'cake', '🧸': 'teddy bear', '🥱': 'yawn', '🌅': 'morning', '🤕': 'ouch', '🏠': 'home', '🍪': 'cookie', '🔍': 'looking', '🐕': 'dog', '🧩': 'puzzle', '🧃': 'juice', '📦': 'box', '🤒': 'sick', '🍽️': 'plate', '😋': 'hungry', '🧥': 'coat' }).forEach(([p, l]) => addW(p, l));
 [...ODD, ...STORY, ...FEEL].forEach(o => o.ch.forEach(([p, l]) => addW(p, l)));
 MATCH_SETS.flat().forEach(([p, l]) => addW(p, l));
 BABY.forEach(b => { addW(b[0], b[1]); addW(b[2], b[3]); });
@@ -678,6 +687,39 @@ function hanziRounds() {
 }
 
 /* ---------- the eight games ---------- */
+
+// 9. Sort it out: two groups, each with its own place to drop into.
+const SORT_BG = {
+  land: '<rect width="160" height="240" fill="#FFE7C2"/><circle cx="58" cy="30" r="9" fill="#fff" opacity=".8"/><circle cx="70" cy="22" r="11" fill="#fff" opacity=".8"/><path d="M40 150 L80 58 L120 150Z" fill="#8A5A3C"/><path d="M68 84 L80 58 L92 84 Q86 76 80 86 Q74 76 68 84Z" fill="#E8574B"/><path d="M76 60 q-4 -8 2 -14" stroke="#B9B2A6" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M0 150 Q40 132 80 148 T160 144 V240 H0Z" fill="#F3D08A"/><path d="M0 186 Q50 172 100 186 T160 182 V240 H0Z" fill="#E9BF6C"/><path d="M108 196 v-26 M108 180 h-8 v-8 M108 184 h8 v-10" stroke="#5E9E4E" stroke-width="6" stroke-linecap="round" fill="none"/>',
+  sea: '<rect width="160" height="240" fill="#7EC8E8"/><rect y="0" width="160" height="40" fill="#A8DDF2"/><path d="M0 40 Q20 34 40 40 T80 40 T120 40 T160 40" stroke="#fff" stroke-width="3" fill="none"/><path d="M0 214 Q40 204 80 214 T160 212 V240 H0Z" fill="#F3D9A4"/><path d="M50 214 q-10 -20 0 -40 q10 -20 0 -40 M62 214 q8 -16 0 -32 q-8 -16 0 -30 M114 214 q-10 -22 0 -44 q10 -20 0 -40" stroke="#3FA34D" stroke-width="6" fill="none" stroke-linecap="round"/><g class="bub" fill="none" stroke="#fff" stroke-width="2"><circle cx="96" cy="150" r="5"/><circle cx="102" cy="128" r="3.5"/><circle cx="94" cy="110" r="2.5"/><circle cx="56" cy="90" r="4"/><circle cx="62" cy="72" r="2.5"/></g><g fill="#F2B84B"><path d="M60 176 q14 -10 26 0 q-12 10 -26 0Z"/><path d="M86 176 l8 -6 v12Z"/></g><circle cx="66" cy="174" r="1.6" fill="#3D3B4F"/><g fill="#E07A8B"><path d="M84 70 q10 -7 20 0 q-10 7 -20 0Z"/><path d="M104 70 l6 -5 v10Z"/></g>',
+  farm: '<rect width="160" height="240" fill="#CFE6F7"/><circle cx="106" cy="30" r="12" fill="#F5C518"/><path d="M0 120 Q80 100 160 120 V240 H0Z" fill="#9FD38A"/><path d="M50 120 V80 L80 58 L110 80 V120Z" fill="#D8343F"/><path d="M44 82 L80 54 L116 82" stroke="#fff" stroke-width="5" fill="none" stroke-linejoin="round"/><rect x="68" y="92" width="24" height="28" fill="#fff"/><path d="M68 92 L92 120 M92 92 L68 120" stroke="#D8343F" stroke-width="3"/><path d="M40 150 H120 M40 166 H120 M48 144 v30 M80 144 v30 M112 144 v30" stroke="#C9A27E" stroke-width="4"/>',
+  wild: '<rect width="160" height="240" fill="#BFE3C2"/><path d="M0 150 Q80 136 160 150 V240 H0Z" fill="#7DBB5C"/><rect x="52" y="70" width="10" height="84" fill="#8A5A3C"/><circle cx="57" cy="62" r="22" fill="#3FA34D"/><rect x="100" y="86" width="9" height="70" fill="#8A5A3C"/><path d="M80 92 Q104 64 128 92Z" fill="#5E9E4E"/><path d="M60 240 q8 -40 30 -50 q-10 20 -14 50Z M100 240 q-4 -30 14 -46 q-2 22 -4 46Z" fill="#2F8A3E"/>',
+  sky: '<rect width="160" height="240" fill="#BFE0F5"/><circle cx="60" cy="34" r="12" fill="#F5C518"/><g fill="#fff"><circle cx="90" cy="70" r="16"/><circle cx="110" cy="64" r="20"/><circle cx="130" cy="72" r="14"/><rect x="90" y="70" width="40" height="16"/><circle cx="40" cy="150" r="12"/><circle cx="56" cy="144" r="16"/><circle cx="72" cy="152" r="11"/><rect x="40" y="150" width="32" height="13"/></g>',
+  road: '<rect width="160" height="240" fill="#CFE6F7"/><path d="M0 90 Q80 76 160 90 V240 H0Z" fill="#9FD38A"/><path d="M0 150 H160 V210 H0Z" fill="#7A7590"/><path d="M8 180 H30 M48 180 H70 M88 180 H110 M128 180 H150" stroke="#fff" stroke-width="4" stroke-linecap="round"/><rect x="96" y="96" width="6" height="40" fill="#8A5A3C"/><circle cx="99" cy="92" r="14" fill="#3FA34D"/>',
+  hot: '<rect width="160" height="240" fill="#BFE6F2"/><circle cx="100" cy="40" r="16" fill="#F5C518"/><path d="M0 130 Q40 122 80 130 T160 128 V170 H0Z" fill="#5BB6D9"/><path d="M0 170 H160 V240 H0Z" fill="#F3D9A4"/><path d="M70 170 L76 112" stroke="#A0673E" stroke-width="4"/><path d="M48 118 Q76 90 104 118Z" fill="#E8574B"/>',
+  cold: '<rect width="160" height="240" fill="#DDEBF7"/><g fill="#fff"><circle cx="20" cy="30" r="3"/><circle cx="60" cy="60" r="3"/><circle cx="110" cy="24" r="3"/><circle cx="140" cy="70" r="3"/><circle cx="30" cy="96" r="3"/><circle cx="96" cy="100" r="3"/></g><path d="M0 140 Q50 118 100 136 T160 132 V240 H0Z" fill="#fff"/><circle cx="80" cy="150" r="18" fill="#fff" stroke="#9CC3E6" stroke-width="2.5"/><circle cx="80" cy="122" r="12" fill="#fff" stroke="#9CC3E6" stroke-width="2.5"/><circle cx="76" cy="119" r="1.8" fill="#3D3B4F"/><circle cx="84" cy="119" r="1.8" fill="#3D3B4F"/><path d="M80 123 l8 2 -8 2Z" fill="#F08A2E"/><path d="M68 132 h24" stroke="#D8343F" stroke-width="4" stroke-linecap="round"/>',
+  fruit: '<rect width="160" height="240" fill="#FFF1BF"/><path d="M0 170 Q80 156 160 170 V240 H0Z" fill="#9FD38A"/><rect x="72" y="100" width="14" height="80" fill="#8A5A3C"/><circle cx="79" cy="80" r="46" fill="#5E9E4E"/><g fill="#E8434E"><circle cx="58" cy="70" r="6"/><circle cx="96" cy="62" r="6"/><circle cx="84" cy="96" r="6"/><circle cx="62" cy="100" r="6"/></g>',
+  veg: '<rect width="160" height="240" fill="#E8F4DC"/><path d="M0 110 H160 V240 H0Z" fill="#9C6B45"/><path d="M0 140 H160 M0 180 H160 M0 220 H160" stroke="#7A5234" stroke-width="5"/><g fill="#3FA34D"><path d="M54 140 q-6 -14 0 -20 q6 6 0 20Z"/><path d="M80 140 q-6 -14 0 -20 q6 6 0 20Z"/><path d="M106 140 q-6 -14 0 -20 q6 6 0 20Z"/><path d="M66 180 q-6 -14 0 -20 q6 6 0 20Z"/><path d="M94 180 q-6 -14 0 -20 q6 6 0 20Z"/></g>'
+};
+const SORT_SETS = [
+  { a: ['land', 'Dinosaurs', 'Dinosaurs go to the land.', 'walks on land'], b: ['sea', 'Sea animals', 'Sea animals go to the sea.', 'swims in the sea'],
+    items: [['🦕', 'long-neck dinosaur', 'a'], ['🦖', 'T rex', 'a'], ['🐙', 'octopus', 'b'], ['🐳', 'whale', 'b'], ['🦈', 'shark', 'b'], ['🐠', 'fish', 'b'], ['🦀', 'crab', 'b']] },
+  { a: ['farm', 'Farm animals', 'Farm animals go to the farm.', 'is a farm animal'], b: ['wild', 'Wild animals', 'Wild animals go to the jungle.', 'is a wild animal'],
+    items: [['🐄', 'cow', 'a'], ['🐖', 'pig', 'a'], ['🐑', 'sheep', 'a'], ['🐔', 'chicken', 'a'], ['🦁', 'lion', 'b'], ['🐘', 'elephant', 'b'], ['🦒', 'giraffe', 'b'], ['🐒', 'monkey', 'b']] },
+  { a: ['sky', 'In the sky', 'Some things fly in the sky.', 'flies in the sky'], b: ['road', 'On the road', 'Some things go on the road.', 'goes on the road'],
+    items: [['✈️', 'airplane', 'a'], ['🚁', 'helicopter', 'a'], ['🎈', 'balloon', 'a'], ['🚗', 'car', 'b'], ['🚌', 'bus', 'b'], ['🚒', 'fire truck', 'b'], ['🚲', 'bike', 'b']] },
+  { a: ['fruit', 'Fruits', 'Fruits go to the fruit tree.', 'is a fruit'], b: ['veg', 'Vegetables', 'Vegetables go to the garden.', 'is a vegetable'],
+    items: [['🍎', 'apple', 'a'], ['🍌', 'banana', 'a'], ['🍓', 'strawberry', 'a'], ['🍇', 'grapes', 'a'], ['🥕', 'carrot', 'b'], ['🥦', 'broccoli', 'b'], ['🌽', 'corn', 'b'], ['🥒', 'cucumber', 'b']] },
+  { a: ['hot', 'Hot day', 'Some things are for a hot day.', 'is for a hot day'], b: ['cold', 'Cold day', 'Some things are for a cold day.', 'is for a cold day'],
+    items: [['🩳', 'shorts', 'a'], ['🕶️', 'sunglasses', 'a'], ['🍦', 'ice cream', 'a'], ['👒', 'sun hat', 'a'], ['🧣', 'scarf', 'b'], ['🧤', 'mittens', 'b'], ['⛄', 'snowman', 'b'], ['🧥', 'coat', 'b']] }
+];
+// 2 + 2 things to sort (1 + 1 when a grown-up picked 2 answer choices).
+const sortRound = set => {
+  const per = S.choices <= 2 ? 1 : 2;
+  const A = pickN(set.items.filter(i => i[2] === 'a'), per), B = pickN(set.items.filter(i => i[2] === 'b'), per);
+  return { type: 'sort', set, items: shuffle([...A, ...B]) };
+};
+
 const GAMES = [
   { id: 'odd', name: "What doesn't belong?", icon: '🔍', color: '#FFE3C2', intro: "What does not belong? Listen to the story!", make: () => pickN(ODD, 3).map(o => storyRound(o, true)) },
   // Always includes one WHY story (extra "why" practice), plus two other question words.
@@ -685,6 +727,7 @@ const GAMES = [
   { id: 'feel', name: 'Feelings & hellos', icon: '😊', color: '#FFE1E8', make: () => shuffle([...pickN(FEEL, 2).map(o => ({ ...o, feel: true })), ...pickN(GREET, 1).map(o => ({ ...o, read: true }))]).map(o => storyRound(o)) },
   { id: 'pair', name: 'Find the pair', icon: '🐣', color: '#E2F3DA', intro: "Find the pair! Mommies, babies, and opposites.", make: () => { const nb = 1 + rnd(2); return shuffle([...pickN(BABY, nb).map(babyRound), ...pickN(OPP, 3 - nb).map(oppRound)]); } },
   { id: 'match', name: 'Memory match', icon: '🃏', color: '#D9EFEE', make: () => pickN(MATCH_SETS, 3).map((set, i) => matchRound(set, S.cards)) },
+  { id: 'sort', name: 'Sort it out', icon: '🧺', color: '#E6F2DA', make: () => pickN(SORT_SETS, 3).map(sortRound) },
   { id: 'count', name: 'Count & add', icon: '🔢', color: '#FFF1BF', intro: "Let's count together!", make: () => [countRound(), addRound(), subRound()] },
   { id: 'abc', name: 'ABC & spelling', icon: '✏️', color: '#ECE2FF', make: () => [letterRound(), spellRound(), traceRound()] },
   { id: 'zh', name: 'Chinese writing 寫字', sayName: '寫中文', zh: true, icon: '🖌️', color: '#FCE4D2', make: hanziRounds }
@@ -711,7 +754,7 @@ function home() {
 }
 
 // A small picture for each round, for the "first, then" strip.
-const iconOf = r => r.story ? r.story[0].p[0] : r.type === 'pick' ? r.scene[0] : r.type === 'match' ? r.items[0][0] : r.type === 'spell' ? r.p : r.e;
+const iconOf = r => r.story ? r.story[0].p[0] : r.type === 'pick' ? r.scene[0] : r.type === 'match' || r.type === 'sort' ? r.items[0][0] : r.type === 'spell' ? r.p : r.e;
 
 // Waiting bar: fills over about how long the child must wait. est() guesses speaking time.
 const est = t => 600 + String(t).length * 70 / S.rate + (String(t).match(/[.!?。！？]/g) || []).length * 400;
@@ -764,7 +807,7 @@ const wordsHTML = text => (text.match(/[^.!?。！？]+[.!?。！？]*/g) || [te
 const bubble = (t, html) => { bubbleRaw = html ? '' : t; $('#bubble').innerHTML = `<span>${html ? t : wordsHTML(t)}</span>`; };
 // What the progress log calls each round.
 function qOf(r) {
-  return { pick: () => r.read ? `${r.story[0].t} ${r.q}` : r.q, count: () => `How many ${r.many}? (${r.n})`, math: () => `${r.a} ${r.op} ${r.b} ${r.many}`, spell: () => `Spell ${r.w}`, trace: () => `Write the letter ${r.c}`, hanzi: () => `Write ${r.c} (${r.en})`, match: () => `Memory match, ${r.items.length * 2} cards` }[r.type]();
+  return { pick: () => r.read ? `${r.story[0].t} ${r.q}` : r.q, count: () => `How many ${r.many}? (${r.n})`, math: () => `${r.a} ${r.op} ${r.b} ${r.many}`, spell: () => `Spell ${r.w}`, trace: () => `Write the letter ${r.c}`, hanzi: () => `Write ${r.c} (${r.en})`, sort: () => `Sort ${r.set.a[1]} and ${r.set.b[1]}`, match: () => `Memory match, ${r.items.length * 2} cards` }[r.type]();
 }
 function logRound() {
   try {
@@ -845,7 +888,7 @@ function finish() {
 }
 
 /* ---------- movement break between games ---------- */
-const MOVES = [['🦘', 'Stand up. Jump 3 times.', 1500], ['🙆', 'Reach up high. Stretch 3 times.', 1800], ['🦖', 'Stomp like a dinosaur. Stomp 3 times.', 1400],
+const MOVES = [['🦘', 'Stand up. Jump 3 times.', 1500], ['🙆🏻', 'Reach up high. Stretch 3 times.', 1800], ['🦖', 'Stomp like a dinosaur. Stomp 3 times.', 1400],
   ['🐦', 'Flap your arms like a bird. Flap 3 times.', 1400], ['👏', 'Clap your hands 3 times.', 1200], ['🌬️', 'Take 3 big breaths. Breathe in, and breathe out.', 3500],
   ['🤗', 'Give yourself a big hug. Squeeze 3 times.', 1600], ['🦶', 'Bend down and touch your toes 3 times.', 1800]];
 async function moveBreak(next) {
@@ -1048,7 +1091,7 @@ ROUND.trace = async (r, my) => {
   setMode('ask');
   const scene = $('#scene'), box = $('#choices'), strokes = LETTERS[r.c], n = strokes.length, L = LN[r.c];
   bubble(wordsHTML(`${r.c} is for ${r.w}`) + ' ' + r.e, true);
-  scene.innerHTML = `<div class="tbox lt" id="ltbox"><canvas id="tc" aria-label="Tracing board"></canvas><svg id="lov" viewBox="0 0 100 100"></svg></div>`;
+  scene.innerHTML = `<div class="tbox lt" id="ltbox"><canvas id="tc" aria-label="Tracing board"></canvas><svg id="lov" viewBox="0 0 100 100"></svg><div class="pen" id="pen" aria-hidden="true"><svg viewBox="0 0 100 100"><g transform="translate(6 94) rotate(-45)"><path d="M0 0 L14 -6 L14 6Z" fill="#F3D2A2" stroke="#3D3B4F" stroke-width="2" stroke-linejoin="round"/><path d="M0 0 L5 -2.2 L5 2.2Z" fill="#3D3B4F"/><rect x="14" y="-6" width="58" height="12" fill="#FFD200" stroke="#3D3B4F" stroke-width="2"/><path d="M14 -2 H72 M14 2 H72" stroke="#E5B000" stroke-width="1.2"/><rect x="72" y="-6" width="7" height="12" fill="#C9C4D6" stroke="#3D3B4F" stroke-width="2"/><rect x="79" y="-6" width="11" height="12" rx="4" fill="#F49AB8" stroke="#3D3B4F" stroke-width="2"/></g></svg></div></div>`;
   box.className = 'choices tools'; box.style.setProperty('--n', 3);
   box.innerHTML = `<button class="tool" id="watch">👀 Watch</button><button class="tool" id="clr">↺ Again</button><button class="tool ok" id="done">✓ Done</button>`;
   await frame();
@@ -1077,6 +1120,15 @@ ROUND.trace = async (r, my) => {
   base(); pen(ink, s * .12, '#000');
   // Overlay: arrows, numbers and the demo strokes.
   const ov = $('#lov');
+  // The pencil: its tip sits on the point being drawn (by the finger, or by the demo).
+  const penEl = $('#pen'), PW = 84;
+  const penAt = (px, py, show = true) => { penEl.style.transform = `translate(${px - PW * .06}px, ${py - PW * .94}px)`; penEl.style.opacity = show ? 1 : 0; };
+  const penAlong = (d, ms) => new Promise(res => {
+    const len = d.getTotalLength(), t0 = performance.now();
+    const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const step = now => { const t = Math.min(1, (now - t0) / ms), q = d.getPointAtLength(len * ease(t)); penAt(q.x * k, q.y * k); t < 1 ? requestAnimationFrame(step) : res(); };
+    requestAnimationFrame(step);
+  });
   ov.innerHTML = arrowHead('ahL', 3.2) + strokes.map((d, i) => `<g class="ar" id="ar${i}" opacity="0"><path d="${d}" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#ahL)"/></g>`).join('') + strokes.map((d, i) => `<path class="demo" id="dm${i}" d="${d}"/>`).join('');
   const starts = strokes.map((d, i) => { const p = ov.querySelector(`#ar${i} path`), a = p.getPointAtLength(0), b = p.getPointAtLength(Math.min(4, p.getTotalLength())); const l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return [a.x, a.y, (b.x - a.x) / l, (b.y - a.y) / l]; });
   ov.insertAdjacentHTML('beforeend', badgeSpots(starts, 5.5, 100).map((p, i) => badgeSvg(i, p, 5.5)).join(''));
@@ -1084,8 +1136,8 @@ ROUND.trace = async (r, my) => {
   let last = null, strokesDrawn = 0, tracing = false;
   const pt = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   const line = (p, q) => [x, ink].forEach(c => { c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0] + .01, q[1]); c.stroke(); });
-  cv.onpointerdown = e => { if (locked || !tracing) return; cv.setPointerCapture(e.pointerId); last = pt(e); line(last, last); };
-  cv.onpointermove = e => { if (!last) return; const p = pt(e); line(last, p); last = p; };
+  cv.onpointerdown = e => { if (locked || !tracing) return; cv.setPointerCapture(e.pointerId); last = pt(e); line(last, last); penAt(...last); };
+  cv.onpointermove = e => { if (!last) return; const p = pt(e); line(last, p); last = p; penAt(...p); };
   const score = () => {
     const id = ink.getImageData(0, 0, s, s).data;
     let hit = 0; for (const t of targets) if (id[t * 4 + 3] > 0) hit++;
@@ -1093,7 +1145,7 @@ ROUND.trace = async (r, my) => {
     for (let j = 0; j < s; j += 4) for (let i = 0; i < s; i += 4) { const q = (j * s + i) * 4 + 3; if (id[q] > 0) { all++; if (wd[q] > 0) inside++; } }
     return { cov: targets.length ? hit / targets.length : 0, prec: all ? inside / all : 0 };
   };
-  const good = () => { tracing = false; showStrokes(n, 0); strokeAll(x, 12, '#6DBB82'); $('#ltbox').classList.add('won'); $('#done').classList.add('won'); win(null, `${L} is for ${r.w}.`); };
+  const good = () => { tracing = false; showStrokes(n, 0); strokeAll(x, 12, '#6DBB82'); $('#pen').style.opacity = 0; $('#ltbox').classList.add('won'); $('#done').classList.add('won'); win(null, `${L} is for ${r.w}.`); };
   cv.onpointerup = cv.onpointercancel = () => {
     if (!last) return; last = null; strokesDrawn++;
     const { cov, prec } = score();
@@ -1111,11 +1163,12 @@ ROUND.trace = async (r, my) => {
       d.style.strokeDasharray = `${len} ${len}`; d.style.strokeDashoffset = len; d.style.opacity = 1;
       await frame();
       d.style.transition = 'stroke-dashoffset 1.4s ease-in-out'; d.style.strokeDashoffset = 0;
-      await Promise.all([sleep(1500), say(String(i + 1))]);
+      await Promise.all([sleep(1500), penAlong(d, 1400), say(String(i + 1))]);
     }
     if (m !== flow) return false;
     await sleep(600);
     ov.querySelectorAll('.demo').forEach(d => { d.style.transition = 'opacity .6s'; d.style.opacity = 0; });
+    penEl.style.opacity = 0;
     showStrokes(n, .7); tools(true); tracing = true; waitBar(0); return true;
   };
   $('#watch').onclick = async () => { if (locked) return; hush(); const m = ++flow; if (await demo(m)) say('Your turn!'); };
@@ -1202,6 +1255,53 @@ ROUND.hanzi = async (r, my) => {
 };
 
 /* ---------- memory match ---------- */
+// Sort it out: drag each thing to its place, or tap it and then tap the place.
+ROUND.sort = async (r, my) => {
+  setMode('ask sort');
+  const scene = $('#scene'), { a: A, b: B } = r.set;
+  const intro = `${A[2]} ${B[2]}`;
+  bubble(intro);
+  const zone = (z, k) => `<button class="sz" data-z="${k}" aria-label="${esc(z[1])}"><svg viewBox="0 0 160 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${SORT_BG[z[0]]}</svg><span class="szl">${esc(z[1])}</span><span class="szin"></span></button>`;
+  scene.innerHTML = `<div class="stray">${r.items.map((it, i) => `<button class="sit" data-i="${i}" aria-label="${esc(it[1])}" style="animation-delay:${i * 90}ms">${pic(it[0])}</button>`).join('')}</div><div class="szs">${zone(A, 'a')}${zone(B, 'b')}</div>`;
+  const items = [...scene.querySelectorAll('.sit')], zones = [...scene.querySelectorAll('.sz')];
+  let sel = null, done = 0;
+  const pick = el => { sel && sel.classList.remove('sel'); sel = el; el && el.classList.add('sel'); };
+  const drop = async (el, k) => {
+    const it = r.items[+el.dataset.i]; pick(null);
+    el.style.transform = '';
+    hush(); const m = ++flow;
+    if (it[2] === k) {
+      tone(784, 0, .35, .06); el.classList.add('in'); el.disabled = true;
+      zones.find(z => z.dataset.z === k).querySelector('.szin').appendChild(el);
+      done++;
+      if (done === r.items.length) { win(null, 'Everything is sorted!'); return; }
+      await say(it[1]);
+    } else {
+      roundMiss.push(it[1]); el.classList.remove('wrong'); void el.offsetWidth; el.classList.add('wrong');
+      const z = it[2] === 'a' ? A : B;
+      if (S.errorless) zones.find(zz => zz.dataset.z === it[2]).classList.add('glow');
+      await say(`The ${it[1]} ${z[3]}.`);
+      if (m === flow) zones.forEach(zz => zz.classList.remove('glow'));
+    }
+  };
+  items.forEach(el => {
+    let st = null;
+    el.onpointerdown = e => { if (locked || el.disabled) return; el.setPointerCapture(e.pointerId); st = [e.clientX, e.clientY, false]; el.classList.add('drag'); };
+    el.onpointermove = e => { if (!st) return; const dx = e.clientX - st[0], dy = e.clientY - st[1]; if (Math.hypot(dx, dy) > 10) st[2] = true; if (st[2]) el.style.transform = `translate(${dx}px, ${dy}px) scale(1.1)`; };
+    el.onpointerup = e => {
+      if (!st) return; const moved = st[2]; st = null; el.classList.remove('drag');
+      if (!moved) { el.style.transform = ''; hush(); say(r.items[+el.dataset.i][1]); pick(sel === el ? null : el); return; }
+      el.style.visibility = 'hidden'; const under = document.elementFromPoint(e.clientX, e.clientY); el.style.visibility = '';
+      const z = under && under.closest('.sz');
+      z ? drop(el, z.dataset.z) : (el.style.transform = '');
+    };
+    el.onpointercancel = () => { st = null; el.classList.remove('drag'); el.style.transform = ''; };
+  });
+  zones.forEach(z => z.onclick = () => { if (locked) return; sel ? drop(sel, z.dataset.z) : (hush(), say(z === zones[0] ? A[2] : B[2])); });
+  askAgain = () => say(intro);
+  if (my === flow) askAgain();
+};
+
 ROUND.match = async (r, my) => {
   setMode('ask match');
   const scene = $('#scene');
@@ -1265,12 +1365,13 @@ function settings() {
     const vs = enVoices(), cur = enVoice(), top = panel.scrollTop;
     panel.innerHTML = `<h2>Grown-up settings</h2>
     <h3>Voice</h3>
-    <label>English voice<br><select id="vsel">${vs.length ? vs.map(v => `<option value="${esc(v.voiceURI)}"${cur && v.voiceURI === cur.voiceURI ? ' selected' : ''}>${esc(v.name)}</option>`).join('') : '<option>Default voice</option>'}</select></label>
+    <label>English voice<br><select id="vsel"><option value="">Phone default (most reliable)</option>${vs.map(v => `<option value="${esc(v.voiceURI)}"${cur && v.voiceURI === cur.voiceURI ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>
     <div>Speaking speed${seg('rate', [[.44, 'Slowest'], [.52, 'Slow'], [.64, 'Normal']])}</div>
     ${chk('sound', 'Voice and sounds on')}
     <div class="two"><button class="pbtn" id="test">▶ Test English</button><button class="pbtn" id="testzh">▶ Test Cantonese</button></div>
     <p class="note">For a warmer English voice: iPhone Settings › Accessibility › Read & Speak (older iPhones: Spoken Content) › Voices › English, download an “Enhanced” voice. ${cantoVoice() ? `Cantonese voice found: ${esc(cantoVoice().name)}.` : `No Cantonese voice found${zhVoice() ? ', so Mandarin is used for now' : ''}. Add one in Settings › Accessibility › Read & Speak (older iPhones: Spoken Content) › Voices › Chinese (Hong Kong), then reopen this app.`} No sound? Check the ringer switch and volume.</p>
     <p class="note">Chinese voices this app can use: ${esc(zhList())}.</p>
+    <p class="note" id="vdiag">Speech check: ${synth ? 'supported' : 'NOT supported in this browser'}, ${voices().length} voices, sound ${S.sound ? 'on' : 'OFF'}, last sentence: ${esc(lastSpeech)}.</p>
     <h3>Calm and routine</h3>
     ${chk('strip', '“First, then” picture strip', 'Shows each round at the top, then the star at the end.')}
     ${chk('fixed', 'Same rounds every time', 'Turns off the random order. Chinese writing stays on the same characters.')}
@@ -1310,8 +1411,10 @@ function settings() {
       catch (e) { panel.querySelector('#phmsg').textContent = 'That photo could not be saved. Try a smaller photo.'; }
     });
     panel.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { try { localStorage.removeItem('ll-photo-' + b.dataset.rm); } catch (e) {} main(); });
-    panel.querySelector('#test').onclick = () => { audio(); hush(); say("Hi there! Let's play a game. You're doing great!"); };
-    panel.querySelector('#testzh').onclick = () => { audio(); hush(); say('你好，一，二，三', 'zh-HK'); };
+    const diag = () => setTimeout(() => { const d = panel.querySelector('#vdiag'); if (d) d.textContent = `Speech check: ${synth ? 'supported' : 'NOT supported in this browser'}, ${voices().length} voices, sound ${S.sound ? 'on' : 'OFF'}, last sentence: ${lastSpeech}.`; }, 2500);
+    const soundOn = () => { if (!S.sound) { S.sound = true; saveS(); const c = panel.querySelector('[data-k=sound]'); if (c) c.checked = true; } };
+    panel.querySelector('#test').onclick = () => { soundOn(); audio(); hush(); say("Hi there! Let's play a game. You're doing great!"); diag(); };
+    panel.querySelector('#testzh').onclick = () => { soundOn(); audio(); hush(); say('你好，一，二，三', 'zh-HK'); diag(); };
     panel.querySelector('#log').onclick = logView;
     panel.querySelector('#close').onclick = close;
   };

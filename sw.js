@@ -1,5 +1,5 @@
 // Keeps the games working offline once they have been opened one time.
-const C = 'little-learners-v9';
+const C = 'little-learners-v10';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/hanzi-writer.min.js',
   'vendor/hanzi/u4e00.json', 'vendor/hanzi/u4e03.json', 'vendor/hanzi/u4e09.json', 'vendor/hanzi/u4e0a.json', 'vendor/hanzi/u4e0b.json', 'vendor/hanzi/u4e2d.json', 'vendor/hanzi/u4e5d.json', 'vendor/hanzi/u4e8c.json', 'vendor/hanzi/u4e94.json', 'vendor/hanzi/u4eba.json', 'vendor/hanzi/u516b.json', 'vendor/hanzi/u516d.json', 'vendor/hanzi/u5341.json', 'vendor/hanzi/u53e3.json', 'vendor/hanzi/u56db.json', 'vendor/hanzi/u5927.json', 'vendor/hanzi/u5929.json', 'vendor/hanzi/u5973.json', 'vendor/hanzi/u5b50.json', 'vendor/hanzi/u5c0f.json', 'vendor/hanzi/u5c71.json', 'vendor/hanzi/u5fc3.json', 'vendor/hanzi/u624b.json', 'vendor/hanzi/u65e5.json', 'vendor/hanzi/u6708.json', 'vendor/hanzi/u6728.json', 'vendor/hanzi/u6c34.json', 'vendor/hanzi/u706b.json', 'vendor/hanzi/u725b.json', 'vendor/hanzi/u7530.json', 'vendor/hanzi/u76ee.json', 'vendor/hanzi/u77f3.json'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });

@@ -9,7 +9,8 @@ Each game has 3 rounds, up to 4 big picture choices, and one right answer. Every
 | Story questions | Who / what / where / when / how / why |
 | Feelings & hellos | Emotions and everyday greetings |
 | Find the pair | Mommy & baby animals, opposites |
-| Memory match | Flip two cards to find a pair (4, 6, then 8 or 10 cards) |
+| Memory match | Flip two cards to find a pair (4 cards; grown-ups can pick 6, 8 or 10) |
+| Sort it out | Drag (or tap, then tap) each thing to its place: dinosaurs to the volcano land, sea animals to the sea, farm or wild, sky or road, fruit or vegetable, hot or cold day |
 | Count & add | Counting, adding and taking away up to 10 |
 | ABC & spelling | Letters, spelling words up to 6 letters, writing letters with numbered strokes and arrows |
 | Chinese writing 寫字 | Traditional characters of 5 strokes or fewer, all spoken in Cantonese: watch each numbered stroke with arrows, then write it |
