@@ -337,7 +337,7 @@ function sayOne(text, lang, attempt = 0) {
       const v = lang ? (zhTry === 0 ? null : zhTry === 1 ? cantoVoice() || zhVoice() : zhVoice()) : (attempt ? null : enVoice());
       if (v) u.voice = v;
       u.lang = (v && v.lang) || (lang ? 'zh-HK' : 'en-US');
-      u.rate = (lang ? Math.min(S.rate, 0.48) : S.rate) * (S.quiet ? 0.9 : 1);
+      u.rate = (lang ? Math.min(S.rate, 0.48) * 1.5 : S.rate) * (S.quiet ? 0.9 : 1);
       u.pitch = S.quiet ? 0.95 : 1.05;
       u.volume = S.quiet ? 0.8 : 1;
       u.onstart = () => { started = true; lastSpeech = 'started'; };
