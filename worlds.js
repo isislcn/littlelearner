@@ -55,6 +55,8 @@ const css = `
 .w-tray button.glow{border-color:#F2C94C;animation:pop 1.2s ease-in-out infinite}.w-tray button.wrong{animation:wig .4s}.w-tray button.faded{opacity:.3}
 .w-drag{position:fixed;z-index:9;pointer-events:none;width:90px;height:90px;transform:translate(-50%,-60%)}
 .glowo{animation:glo 1.1s ease-in-out infinite}
+.halo{animation:halo 3.6s ease-in-out infinite}
+@keyframes halo{50%{opacity:.78}}
 @keyframes glo{50%{opacity:.45}}
 .popin{animation:popin .45s ease both;transform-box:fill-box;transform-origin:center}
 @keyframes popin{from{transform:scale(.5);opacity:0}}
@@ -139,6 +141,7 @@ function build(id) {
 }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
+const HALO = 'filter:drop-shadow(0 0 4px rgba(255,214,102,.95)) drop-shadow(0 0 12px rgba(255,205,80,.7))';
 /* Follow-the-model builder: the next outline glows; tap or drag the matching piece. */
 function builder({ title, name, bg, pieces, vb, back, done, levelNote }) {
   const my = ++wf; hush();
@@ -149,8 +152,8 @@ function builder({ title, name, bg, pieces, vb, back, done, levelNote }) {
   const next = () => pieces.find(p => !placed.has(p.id));
   const [mx, my0, mw, mh] = bbOf(pieces);
   const outline = (p, glow) => p.ol
-    ? `<g class="${glow ? 'glowo' : ''}" ${glow ? '' : 'opacity=".7"'}>${p.ol}</g>`
-    : `<g opacity="${glow ? .5 : .2}" style="filter:grayscale(1)${glow ? ' drop-shadow(0 0 5px #4F8FD9) drop-shadow(0 0 2px #4F8FD9)' : ''}" class="${glow ? 'glowo' : ''}">${p.svg}</g>`;
+    ? `<g class="${glow ? 'halo' : ''}" style="${glow ? HALO : ''}" ${glow ? '' : 'opacity=".7"'}>${p.ol}</g>`
+    : (glow ? `<g class="halo" style="${HALO}"><g opacity=".5" style="filter:grayscale(1)">${p.svg}</g></g>` : `<g opacity=".2" style="filter:grayscale(1)">${p.svg}</g>`);
   screen(`<header class="w-head"><button class="ib" id="whome" aria-label="Back">🏠</button><div class="w-dots" id="wdots"></div><button class="w-rt" id="wback">Map</button></header>
     <div class="w-model"><svg viewBox="${mx - 8} ${my0 - 8} ${mw + 16} ${mh + 16}" aria-hidden="true">${pieces.map(p => p.svg).join('')}</svg><div><small>Look! Make this:</small><b>${esc(cap(name))}</b></div></div>
     <div class="w-say" id="wsay"></div>
@@ -424,31 +427,38 @@ function place(P) {
    ===================================================================== */
 const PENCIL = '<g><path d="M0 0 L10 -4 L60 -54 L54 -60 L4 -10Z" fill="#F2C94C" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/><path d="M0 0 L10 -4 L4 -10Z" fill="#F3D9B1" stroke="#111" stroke-width="2"/><path d="M0 0 l3.5 -1.4 l-2 -2Z" fill="#111"/><path d="M60 -54 L66 -60 Q68 -66 62 -66 L54 -60Z" fill="#F7A1C4" stroke="#111" stroke-width="2.5"/><path d="M53 -48 L48 -53" stroke="#111" stroke-width="2"/></g>';
 const CRAYON = c => `<g><path d="M0 0 L12 -6 L56 -50 L50 -56 L6 -12Z" fill="${c}" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/><path d="M0 0 L12 -6 L6 -12Z" fill="${c}" stroke="#111" stroke-width="2"/><path d="M22 -22 L34 -34 M30 -30" stroke="#fff" stroke-width="3" opacity=".6"/></g>`;
-const LET = (ch, x, y, c, s = 1) => `<text x="${x}" y="${y}" font-size="${44 * s}" font-weight="900" fill="${c}" stroke="#111" stroke-width="2" text-anchor="middle" dominant-baseline="central" font-family="ui-rounded,'SF Pro Rounded',system-ui,sans-serif">${ch}</text>`;
-const COLORS = ['#E83E8C', '#F7941D', '#FFD200', '#8CC63F', '#1B5FD8', '#9C6B3F'];
+const LET = (ch, x, y, c, s = 1, rot = 0) => `<text transform="rotate(${rot} ${x} ${y})" x="${x}" y="${y}" font-size="${44 * s}" font-weight="900" fill="${c}" stroke="#111" stroke-width="2" text-anchor="middle" dominant-baseline="central" font-family="ui-rounded,'SF Pro Rounded',system-ui,sans-serif">${ch}</text>`;
+const COLORS = ['#E83E8C', '#F7941D', '#FFD200', '#8CC63F', '#1B5FD8', '#8E44C9', '#9C6B3F'];
 const SETS = [
-  { id: 'coconut', letters: ['a', 'b', 'c'], lc: ['#E83E8C', '#1B5FD8', '#F7941D'],
+  { id: 'coconut', traceQ: L => `Help ${and(L)} climb to the top!`, traceDone: L => `${and(L)} are at the top of the tree!`,
     path: 'M70 470 C 30 400, 250 420, 250 340 S 90 300, 110 230 S 270 170, 250 80',
     top: '<path d="M250 80 q-30 -20 -56 -6 q28 -2 56 6Z M250 80 q20 -34 56 -30 q-30 8 -56 30Z M250 80 q4 -40 34 -52 q-18 22 -34 52Z" fill="#8CC63F" stroke="#111" stroke-width="2.5"/>',
-    traceQ: 'Help a, b and c climb to the top!', traceDone: 'a, b and c are at the top of the tree!',
     shape: { d: 'M165 230 a75 75 0 1 0 0.1 0', q: 'Draw a round coconut.', done: 'A round coconut!', fill: '#9C6B3F',
       extra: '<path d="M165 234 Q110 154 40 204 Q100 184 165 234Z M165 234 Q230 154 300 204 Q230 184 165 234Z" fill="#8CC63F" stroke="#111" stroke-width="3"/>' },
     color: { q: 'Color the coconut tree.', done: 'What a beautiful coconut tree!', regions: [
-      ['M160 200 Q100 120 30 170 Q90 150 160 200Z', 'leaf'], ['M165 200 Q230 110 310 160 Q240 140 165 200Z', 'leaf'], ['M162 198 Q170 110 240 80 Q190 130 162 198Z', 'leaf'],
-      ['M150 210 h30 l4 80 h-38Z', 'trunk'], ['M146 290 h38 l4 80 h-46Z', 'trunk'], ['M142 370 h46 l4 70 h-54Z', 'trunk'],
-      ['M150 214 m-14 0 a14 14 0 1 0 28 0 a14 14 0 1 0 -28 0', 'coconut'], ['M182 220 m-14 0 a14 14 0 1 0 28 0 a14 14 0 1 0 -28 0', 'coconut'],
-      ['M40 470 Q165 410 290 470Z', 'island']],
-      letters: [['a', 90, 380], ['b', 250, 330], ['c', 240, 420]] } },
-  { id: 'house', letters: ['d', 'e', 'f'], lc: ['#8CC63F', '#E83E8C', '#1B5FD8'],
+      ['M24 486 Q165 414 306 486Z', 'island'],
+      ['M128 458 Q150 414 146 370 L188 372 Q194 420 176 460Z', 'trunk'], ['M146 370 Q152 326 168 290 L206 296 Q192 334 188 372Z', 'trunk'], ['M168 290 Q180 250 194 214 L226 222 Q214 260 206 296Z', 'trunk'],
+      ['M210 206 Q150 118 44 160 Q120 226 210 206Z', 'leaf'], ['M210 206 Q160 96 112 52 Q232 64 210 206Z', 'leaf'], ['M210 206 Q244 66 316 74 Q282 150 210 206Z', 'leaf'], ['M210 206 Q290 124 324 210 Q262 222 210 206Z', 'leaf'],
+      ['M196 226 m-15 0 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0', 'coconut'], ['M226 230 m-15 0 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0', 'coconut']],
+      spots: [[218, 450, -10], [270, 456, 12], [244, 400, 8], [70, 450, -14]] } },
+  { id: 'house', traceQ: L => `Help ${and(L)} walk home!`, traceDone: L => `${and(L)} are home!`,
     path: 'M50 480 C 140 450, 40 370, 150 350 S 290 300, 220 230 S 120 160, 230 110',
     top: '<path d="M200 110 L230 80 L260 110 V140 H200Z" fill="#F7941D" stroke="#111" stroke-width="2.5"/><rect x="222" y="118" width="16" height="22" fill="#9C6B3F" stroke="#111" stroke-width="2"/>',
-    traceQ: 'Help d, e and f walk home!', traceDone: 'd, e and f are home!',
     shape: { d: 'M95 220 H235 V360 H95Z', q: 'Draw a square window.', done: 'A square window!', fill: '#BFE6F7',
       extra: '<path d="M165 220 V360 M95 290 H235" stroke="#111" stroke-width="3" opacity=".25"/>' },
     color: { q: 'Color the house.', done: 'What a beautiful house!', regions: [
       ['M70 230 L165 140 L260 230Z', 'roof'], ['M85 230 H245 V420 H85Z', 'walls'], ['M140 330 H190 V420 H140Z', 'door'], ['M100 260 H140 V300 H100Z', 'window'], ['M190 260 H230 V300 H190Z', 'window'],
       ['M210 150 V110 H235 V175Z', 'chimney'], ['M290 70 m-26 0 a26 26 0 1 0 52 0 a26 26 0 1 0 -52 0', 'sun'], ['M20 420 H310 V470 H20Z', 'grass']],
-      letters: [['d', 60, 360], ['e', 280, 300], ['f', 280, 380]] } }];
+      spots: [[56, 360, 0], [282, 300, 0], [282, 380, 0], [56, 290, 0]] } }];
+const and = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1];
+const LC = ['#E83E8C', '#1B5FD8', '#F7941D', '#8CC63F', '#8E44C9'];
+const letterSay = ch => ({ a: 'ay', e: 'ee', i: 'eye', o: 'oh', u: 'you', y: 'why' }[ch] || ch);
+// 3 or 4 random letters for each round (no look-alikes together like b/d, p/q)
+function pickLetters() {
+  const pool = 'abcdefghijklmnoprstuvwyz'.split(''), n = Math.random() < .5 ? 3 : 4, out = [];
+  while (out.length < n) { const c = pool[Math.floor(Math.random() * pool.length)]; if (!out.includes(c) && !(out.includes('b') && c === 'd') && !(out.includes('d') && c === 'b')) out.push(c); }
+  return out;
+}
 function drawStart() {
   const k = (store('ll-drawset') || 0) % SETS.length; store('ll-drawset', k + 1);
   drawRound(SETS[k], 0);
@@ -459,21 +469,21 @@ function drawShell(set, r, q) {
     <div class="w-say" id="wsay">${esc(q)}</div><svg class="pad" id="pad" viewBox="0 0 330 500"></svg><div id="wfoot" style="flex:none"></div></div>`, 'dw');
   bindHome();
 }
-// Trace along a path. Calls onDone when about 85% of it is covered.
+// Trace along a path, in order from the green dot. Calls onDone at the end, once about 85% of it is covered.
 function tracer(svg, pathEl, { onProgress, onDone, cursor }) {
   const len = pathEl.getTotalLength(), pts = [];
   for (let d = 0; d <= len; d += 6) { const p = pathEl.getPointAtLength(d); pts.push([p.x, p.y, false]); }
   const trail = svg.querySelector('#trail'), cur = svg.querySelector('#cur');
-  let down = false, line = [], fin = false;
+  let down = false, line = [], fin = false, reach = -1;
   const toSvg = e => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); };
   const at = e => {
     const p = toSvg(e); cur.setAttribute('transform', `translate(${p.x} ${p.y})`); cur.style.display = '';
     if (!down || fin) return;
     let near = false;
-    pts.forEach(q => { if (Math.hypot(q[0] - p.x, q[1] - p.y) < 30) { q[2] = true; near = true; } });
+    pts.forEach((q, i) => { if (i <= reach + 8 && Math.hypot(q[0] - p.x, q[1] - p.y) < 30) { q[2] = true; near = true; reach = Math.max(reach, i); } });
     if (near) { line.push(`${p.x.toFixed(1)},${p.y.toFixed(1)}`); trail.setAttribute('points', line.join(' ')); }
     const k = pts.filter(q => q[2]).length / pts.length; onProgress && onProgress(k, pts);
-    if (k >= .85 && pts[pts.length - 1][2]) { fin = true; onDone(); }
+    if (k >= .85 && reach >= pts.length - 2) { fin = true; onDone(); }
   };
   svg.onpointerdown = e => { down = true; svg.setPointerCapture && svg.setPointerCapture(e.pointerId); line.push(''); at(e); };
   svg.onpointermove = at;
@@ -482,19 +492,20 @@ function tracer(svg, pathEl, { onProgress, onDone, cursor }) {
 async function drawRound(set, r) {
   const my = ++wf; hush();
   if (r === 0) {
-    drawShell(set, 0, set.traceQ);
+    const LTS = pickLetters(), Q = set.traceQ(LTS), QD = set.traceDone(LTS), T = LTS.length === 3 ? [.25, .55, .8] : [.2, .42, .64, .84];
+    drawShell(set, 0, Q);
     const pad = $('#pad');
     pad.innerHTML = `${set.top}<path d="${set.path}" stroke="#E9E2D4" stroke-width="44" fill="none" stroke-linecap="round"/><path id="tp" d="${set.path}" stroke="#111" stroke-width="3" stroke-dasharray="2 9" fill="none" stroke-linecap="round"/>
       <polyline id="trail" fill="none" stroke="#1B5FD8" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><g id="lets"></g><circle id="startdot" r="14" fill="#8CC63F" stroke="#111" stroke-width="3"/><g id="cur" style="display:none;pointer-events:none">${PENCIL}</g>`;
     const tp = pad.querySelector('#tp'), len = tp.getTotalLength(), s0 = tp.getPointAtLength(0), top = tp.getPointAtLength(len);
     pad.querySelector('#startdot').setAttribute('cx', s0.x); pad.querySelector('#startdot').setAttribute('cy', s0.y);
-    const stops = [.25, .55, .8].map(t => tp.getPointAtLength(t * len)), arrived = [false, false, false];
-    const drawLets = () => pad.querySelector('#lets').innerHTML = set.letters.map((ch, i) => arrived[i] ? LET(ch, top.x - 40 + i * 26, top.y + 30, set.lc[i], .7) : LET(ch, stops[i].x + (i % 2 ? 30 : -30), stops[i].y, set.lc[i])).join('');
+    const stops = T.map(t => tp.getPointAtLength(t * len)), arrived = LTS.map(() => false);
+    const drawLets = () => pad.querySelector('#lets').innerHTML = LTS.map((ch, i) => arrived[i] ? LET(ch, top.x - 40 + i * 24, top.y + 30, LC[i], .7) : LET(ch, stops[i].x + (i % 2 ? 30 : -30), stops[i].y, LC[i])).join('');
     drawLets();
     tracer(pad, tp, {
-      onProgress: (k, pts) => set.letters.forEach((ch, i) => { const idx = Math.floor([.25, .55, .8][i] * (pts.length - 1)); if (!arrived[i] && pts.slice(0, idx + 1).filter(q => q[2]).length > idx * .7) { arrived[i] = true; drawLets(); L().chime(); hush(); say(ch === 'a' ? 'ay' : ch); } }),
-      onDone: async () => { pad.querySelector('#trail').setAttribute('points', ''); tp.setAttribute('stroke', '#1B5FD8'); tp.setAttribute('stroke-width', '14'); tp.removeAttribute('stroke-dasharray'); arrived.fill(true); drawLets(); L().fanfare(); setSay(set.traceDone); hush(); await say(set.traceDone); if (my === wf) drawRound(set, 1); } });
-    talk(set.traceQ + ' Start at the green dot.', my);
+      onProgress: (k, pts) => LTS.forEach((ch, i) => { const idx = Math.floor(T[i] * (pts.length - 1)); if (!arrived[i] && pts.slice(0, idx + 1).filter(q => q[2]).length > idx * .7) { arrived[i] = true; drawLets(); L().chime(); hush(); say(letterSay(ch)); } }),
+      onDone: async () => { pad.querySelector('#trail').setAttribute('points', ''); tp.setAttribute('stroke', '#1B5FD8'); tp.setAttribute('stroke-width', '14'); tp.removeAttribute('stroke-dasharray'); arrived.fill(true); drawLets(); L().fanfare(); setSay(QD); hush(); await say(QD); if (my === wf) drawRound(set, 1); } });
+    talk(Q + ' Start at the green dot.', my);
   } else if (r === 1) {
     const S2 = set.shape; drawShell(set, 1, S2.q);
     const pad = $('#pad');
@@ -504,11 +515,11 @@ async function drawRound(set, r) {
     tracer(pad, tp, { onDone: async () => { pad.querySelector('#trail').setAttribute('points', ''); const f = pad.querySelector('#shapefill'); f.setAttribute('fill', S2.fill); f.setAttribute('stroke', '#111'); f.setAttribute('stroke-width', '5'); f.classList.add('popin'); L().fanfare(); setSay(S2.done); hush(); await say(S2.done); if (my === wf) drawRound(set, 2); } });
     talk(S2.q + ' Start at the green dot.', my);
   } else if (r === 2) {
-    const C = set.color; drawShell(set, 2, C.q);
+    const C = set.color, LTS = pickLetters(); C.letters = LTS.map((ch, i) => [ch, ...C.spots[i]]); drawShell(set, 2, C.q);
     let col = COLORS[3];
     const pad = $('#pad');
     pad.innerHTML = C.regions.map(([d], i) => `<path data-r="${i}" d="${d}" fill="#fff" stroke="#111" stroke-width="4" stroke-linejoin="round"/>`).join('')
-      + C.letters.map(([ch, x, y], i) => `<g data-l="${i}">${LET(ch, x, y, '#fff')}</g>`).join('') + `<g id="cur" style="display:none;pointer-events:none">${CRAYON(col)}</g>`;
+      + C.letters.map(([ch, x, y, rot], i) => `<g data-l="${i}">${LET(ch, x, y, '#fff', 1.3, rot)}</g>`).join('') + `<g id="cur" style="display:none;pointer-events:none">${CRAYON(col)}</g>`;
     $('#wfoot').innerHTML = `<div class="pal">${COLORS.map(c => `<button data-c="${c}" style="background:${c}" class="${c === col ? 'on' : ''}" aria-label="color"></button>`).join('')}</div>`;
     $('#wfoot').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { col = b.dataset.c; $('#wfoot').querySelectorAll('[data-c]').forEach(x => x.classList.toggle('on', x === b)); pad.querySelector('#cur').innerHTML = CRAYON(col); });
     const filled = new Set(); let finished = false;
