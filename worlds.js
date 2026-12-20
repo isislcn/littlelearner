@@ -367,6 +367,7 @@ function kitchen(pick) {
 }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
+const HALO_BLUE = 'filter:drop-shadow(0 0 3px rgba(255,255,255,1)) drop-shadow(0 0 10px rgba(47,111,214,.75))';
 const HALO = 'filter:drop-shadow(0 0 4px rgba(255,214,102,.95)) drop-shadow(0 0 12px rgba(255,205,80,.7))';
 /* Follow-the-model builder: the next outline glows; tap or drag the matching piece. */
 function builder({ title, name, bg, pieces, vb, back, done, levelNote }) {
@@ -377,8 +378,10 @@ function builder({ title, name, bg, pieces, vb, back, done, levelNote }) {
   const byId = id => pieces.find(p => p.id === id);
   const next = () => pieces.find(p => !placed.has(p.id));
   const [mx, my0, mw, mh] = bbOf(pieces);
-  const outline = (p, glow) => p.ol
-    ? `<g class="${glow ? 'halo' : ''}" style="${glow ? HALO : ''}" ${glow ? '' : 'opacity=".7"'}>${p.ol}</g>`
+  const outline = (p, glow) => glow && p.oln
+    ? `<g class="halo" style="${HALO_BLUE}">${p.oln}</g>`   // bee hive: white spot with a blue edge stands out on the honey
+    : p.ol
+    ? `<g class="${glow ? 'halo' : ''}" style="${glow ? HALO : ''}" ${glow ? '' : `opacity="${p.oln ? .4 : .7}"`}>${p.ol}</g>`
     : (glow ? `<g class="halo" style="${HALO}"><g opacity=".5" style="filter:grayscale(1)">${p.svg}</g></g>` : `<g opacity=".2" style="filter:grayscale(1)">${p.svg}</g>`);
   screen(`<header class="w-head"><button class="ib" id="whome" aria-label="Back">🏠</button><div class="w-dots" id="wdots"></div><button class="w-rt" id="wback">Map</button></header>
     <div class="w-model"><svg viewBox="${mx - 8} ${my0 - 8} ${mw + 16} ${mh + 16}" aria-hidden="true">${pieces.map(p => p.svg).join('')}</svg><div><small>Look! Make this:</small><b>${esc(cap(name))}</b></div></div>
