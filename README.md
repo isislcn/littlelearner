@@ -3,9 +3,9 @@
 Gentle learning games for 3–4 year olds, made for an iPhone home screen. The home page has four worlds:
 
 - **Play & learn**: the nine learning games below. Each has 3 rounds, up to 4 big picture choices, and one right answer.
-- **Build (Monster Fruit Farm)**: a farm map with five dotted spots (train track, race track, bridge, barn, castle). Look at the model, then put each piece on its glowing outline; the finished build appears on the farm. The **carrot house** is block building: copy a picture of 3 blocks, then 4, then 5 (two wins move up a level).
-- **My Day**: step-by-step pretend play: café (drink, treat, pay, eat), ice cream (cone or cup, two flavors, topping), baby bath (soap, hair, rinse, towel, dress), airport (pack, ticket, bag, fly), supermarket (find the 3 things on the list, pay), and **Places & parties** (fire station, winter, Lunar New Year, beach, under the sea, Halloween: tap to fill the place).
-- **Draw & color**: three rounds: trace a long path so the letters climb to the top, draw a shape (a round coconut or a square window), then color the picture with crayons.
+- **Build (Monster Fruit Farm)**: a living farm map (animals walk, ducks swim, bees fly, the purple monster rolls along the road and crosses the pond once the bridge is built). Tap a house to play: the strawberry **supermarket** (shopping list), the **bee hive** (copy a honeycomb picture, 3 to 6 hexagons), the **carrot house** (block building), the **pumpkin kitchen** (find ingredients, chop, stir or bake, serve in a bowl or on a plate; 10 dishes) and the watermelon **gas station** (line up 4, then 5 vehicles in order; 30 vehicles). Tap a dotted spot to build: train and race tracks come in many styles (ovals, figure 8s, loops, wavy roads) from 5 to 8 pieces, plus a bridge, barn and castle. The next piece always glows softly.
+- **My Day**: café (drink, treat, pay, enjoy), ice cream (cone or cup, two flavors, topping), a hands-on baby bath (rub soap in circles, shampoo the hair, pour water, wrap the towel, rub lotion, then pajama top and pants), toilet time (practise the order: wee or poo, pants down, lid up and stand / sit and wait, ask Mama to wipe, pants up, flush, wash hands), and Places & parties (fire station, winter, Lunar New Year, beach, under the sea, Halloween, airport, Christmas) where the finished scene moves gently.
+- **Draw & color**: three rounds: trace a line (a different one each time: S bends, a diagonal, a loop, rows of half loops) so 3 or 4 random letters climb a coconut tree, draw a shape (a round coconut or a square window), then color the picture: tap a shape to fill it, or scribble inside it.
 
 Everything is spoken slowly, with a short pause after each sentence.
 
@@ -16,12 +16,12 @@ Everything is spoken slowly, with a short pause after each sentence.
 | Feelings & hellos | Emotions and everyday greetings |
 | Find the pair | Mommy & baby animals, opposites |
 | Memory match | Flip two cards to find a pair (4 cards; grown-ups can pick 6, 8 or 10) |
-| Sort it out | Drag (or tap, then tap) each thing to its place: dinosaurs to the volcano land, sea animals to the sea, farm or wild, sky or road, fruit or vegetable, hot or cold day |
+| Sort it out | Drag (or tap, then tap) each thing to its place, and it lands in its own spot in the picture: dinosaurs to the volcano land, sea animals to the sea, farm or wild, sky or road, fruit or vegetable |
 | Count & add | Counting, adding and taking away up to 10 |
 | ABC & spelling | Letters, spelling words up to 6 letters, writing letters with numbered strokes and arrows |
 | Chinese writing 寫字 | Traditional characters of 5 strokes or fewer, all spoken in Cantonese: watch each numbered stroke with arrows, then write it |
 
-It is a plain static site (no build step): `index.html`, `worlds.js` (the Build, My Day and Draw worlds), `art.js` (their drawings), `manifest.webmanifest`, `sw.js` (offline cache), `icons/`, `vendor/`, and `social-preview.png` (the picture shown when the link is shared).
+It is a plain static site (no build step): `index.html`, `worlds.js` (the Build, My Day and Draw worlds), `art.js` and `art2.js` (their drawings), `manifest.webmanifest`, `sw.js` (offline cache), `icons/`, `vendor/`, and `social-preview.png` (the picture shown when the link is shared).
 
 ## Support for children with autism, ADHD or hyperlexia
 

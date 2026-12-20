@@ -56,6 +56,16 @@ const css = `
 .w-drag{position:fixed;z-index:9;pointer-events:none;width:90px;height:90px;transform:translate(-50%,-60%)}
 .glowo{animation:glo 1.1s ease-in-out infinite}
 .halo{animation:halo 3.6s ease-in-out infinite}
+.k-ctl{flex:none;display:flex;flex-direction:column;gap:6px;min-height:0}
+.k-ctl.k-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.k-ctl.k-grid .w-card .w-pic{height:clamp(40px,7dvh,64px)}
+.k-ctl.k-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.k-ctl>.w-card{align-self:center;width:46%}
+.k-hint{text-align:center;color:var(--mute);font-size:16px;font-weight:600}
+.w-prog{height:16px;border-radius:8px;background:#E5DCCB;overflow:hidden}.w-prog i{display:block;height:100%;width:0;background:#6FBF73;transition:width .2s}
+.knife{transition:transform .12s}.knife.chop{transform:translateY(26px)}
+.b-scene,#wk{touch-action:none}
+.w-map [id^=h_]{cursor:pointer}
+.w-num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:12px;background:#fff;font-size:15px;vertical-align:2px}
 @keyframes halo{50%{opacity:.78}}
 @keyframes glo{50%{opacity:.45}}
 .popin{animation:popin .45s ease both;transform-box:fill-box;transform-origin:center}
@@ -116,28 +126,190 @@ const builtGet = () => store('ll-farm') || {};
 const bbOf = pieces => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; pieces.forEach(p => { const [x, y, w, h] = p.bb; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); }); return [x0, y0, x1 - x0, y1 - y0]; };
 const fitInto = (pieces, cx, cy, W, H) => { const [x, y, w, h] = bbOf(pieces), s = Math.min(W / w, H / h); return T(cx - (x + w / 2) * s, cy - (y + h / 2) * s, s, pieces.map(p => p.svg).join('')); };
 const spotSvg = (id, x, y, label) => `<g class="spot" data-spot="${id}"><rect x="${x - 62}" y="${y - 38}" width="124" height="76" rx="22" fill="#FFFFFF" fill-opacity=".55" stroke="#8A85A0" stroke-width="3" stroke-dasharray="9 7"/><circle cx="${x}" cy="${y - 8}" r="14" fill="#fff"/><path d="M${x - 7} ${y - 8}h14M${x} ${y - 15}v14" stroke="#4F6FA8" stroke-width="3.5" stroke-linecap="round"/><text x="${x}" y="${y + 24}" text-anchor="middle" font-size="15" font-weight="700" fill="#3D3B4F">${label}</text></g>`;
+const HOUSE_GO = { shop: () => shop(farm), hive: () => hive(), carrot: () => blocks(), kitchen: () => kitchen(), park: () => park() };
 function farm(justBuilt) {
   const my = ++wf; hush();
-  const built = builtGet();
-  const spots = FARM_SPOTS.map(([id, x, y, label]) => built[id]
-    ? `<g class="built${id === justBuilt ? ' new' : ''}" data-spot="${id}" style="transform-box:fill-box;transform-origin:center"><rect x="${x - 66}" y="${y - 44}" width="132" height="88" fill="transparent"/>${fitInto(BUILDS[id].pieces, x, y, 140, 84)}</g>`
-    : spotSvg(id, x, y, label)).join('');
-  screen(`${head('Monster Fruit Farm')}<div class="w-say" id="wsay">${justBuilt ? `You built the ${BUILDS[justBuilt].name}!` : 'What shall we build?'}</div>
-    <div class="w-map" id="wmap"><svg viewBox="0 0 350 1000" role="img" aria-label="Monster Fruit Farm map">${ART.farm_map.svg}${spots}</svg></div>`);
+  const built = builtGet(), F = FARM2;
+  const layers = F.spots.map(([id, x, y, label]) => {
+    if (!built[id]) return spotSvg(id, x, y, label);
+    const [bx, by, bw, bh] = F.boxes[id];
+    return `<g class="built${id === justBuilt ? ' new' : ''}" data-spot="${id}"><rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="transparent"/>${F.layers[id]}</g>`;
+  }).join('');
+  const name = id => (TRACKS[id] || BUILDS[id]).name;
+  screen(`${head('Monster Fruit Farm')}<div class="w-say" id="wsay">${justBuilt ? `You built the ${name(justBuilt)}!` : 'Tap a house to play, or a dotted spot to build.'}</div>
+    <div class="w-map" id="wmap"><svg viewBox="0 0 350 1100" role="img" aria-label="Monster Fruit Farm map">${F.base}${layers}${F.mon[built.bridge ? 'bridge' : 'none']}${F.bees}</svg></div>`);
   bindHome();
   const map = $('#wmap');
   map.querySelectorAll('[data-spot]').forEach(g => g.onclick = () => { hush(); build(g.dataset.spot); });
-  const c = map.querySelector('#carrot'); if (c) c.onclick = () => { hush(); blocks(); };
+  Object.keys(HOUSE_GO).forEach(k => { const g = map.querySelector('#h_' + k); if (g) g.onclick = () => { hush(); HOUSE_GO[k](); }; });
   if (justBuilt) {
     const g = map.querySelector(`[data-spot="${justBuilt}"]`);
     if (g) { const r = g.getBoundingClientRect(), mr = map.getBoundingClientRect(); map.scrollTop += r.top - mr.top - mr.height / 2 + r.height / 2; }
-    L().fanfare(); talk(`You built the ${BUILDS[justBuilt].name}! Look at the farm.`, my);
-  } else talk('Monster Fruit Farm! What shall we build? Tap a dotted spot, or the carrot house.', my);
+    L().fanfare(); talk(`You built the ${name(justBuilt)}! Look at the farm.`, my);
+  } else talk('Monster Fruit Farm! Tap a house to play, or a dotted spot to build.', my);
 }
+// Train and race tracks come in styles, from 5 parts up to 8: each build picks the next style.
 function build(id) {
-  const B = BUILDS[id];
-  builder({ title: cap(B.name), name: B.name, bg: B.bg, pieces: B.pieces, vb: '0 0 330 260', back: farm,
-    done: async my => { const b = builtGet(); b[id] = true; store('ll-farm', b); await sleep(1600); if (my === wf) farm(id); } });
+  const B = TRACKS[id] || BUILDS[id];
+  let pieces = B.pieces, vb = '0 0 330 260', nextStyle = null;
+  if (TRACKS[id]) {
+    const st = store('ll-tracks') || {}, i = ((st[id] ?? -1) + 1) % B.styles.length;
+    pieces = B.styles[i].pieces; vb = '0 0 330 160'; nextStyle = () => { const s2 = store('ll-tracks') || {}; s2[id] = i; store('ll-tracks', s2); };
+  }
+  builder({ title: cap(B.name), name: B.name, bg: B.bg, pieces, vb, back: farm,
+    done: async my => { const b = builtGet(); b[id] = true; store('ll-farm', b); nextStyle && nextStyle(); await sleep(1600); if (my === wf) farm(id); } });
+}
+// One finish screen for the farm games.
+function finish({ title, msg, art, vb, again, back = farm, backLabel = 'Back to farm' }) {
+  const my = ++wf;
+  screen(`${head(title)}<div class="w-say" id="wsay">${esc(msg)}</div><svg class="w-board" viewBox="${vb}" aria-hidden="true">${art}</svg>
+    <div class="w-btns"><button id="wagain">Again</button><button class="main" id="wfarm">${esc(backLabel)}</button></div>`);
+  bindHome(); $('#wfarm').onclick = () => { hush(); back(); }; $('#wagain').onclick = () => { hush(); again(); };
+  L().fanfare(); hush(); talk(msg, my);
+}
+/* Bee hive: copy the honeycomb picture, one hexagon at a time. Two rounds a visit; after two visits, one tile more (3 to 6). */
+function hive(round = 0, last) {
+  const p = store('ll-hive') || { level: 3, wins: 0 }, n = Math.min(p.level + round, 6);
+  const pool = HIVE.cards.filter(c => c.n === n && c.name !== last), c = pool[rnd(pool.length)] || HIVE.cards[0];
+  const name = c.name.charAt(0).toLowerCase() + c.name.slice(1);
+  builder({ title: 'Bee hive', name, bg: HIVE.bg, pieces: c.pieces, vb: '0 0 350 300', back: farm,
+    done: async my => {
+      await sleep(700); if (my !== wf) return;
+      if (round === 0) return hive(1, c.name);
+      const q = store('ll-hive') || { level: 3, wins: 0 }; q.wins++; if (q.wins >= 2 && q.level < 5) { q.level++; q.wins = 0; } store('ll-hive', q);
+      finish({ title: 'Bee hive', msg: 'Buzz, buzz! The bees love their new honeycomb!', art: HIVE.bg + c.pieces.map(x => x.svg).join(''), vb: '0 0 350 300', again: () => hive() });
+    } });
+}
+/* Gas station parking: line the vehicles up in the same order as the picture. 4 lines, then 5. */
+function park(round = 0) {
+  const p = store('ll-park') || { n: 4, wins: 0 }, n = p.n, rowh = n === 4 ? 76 : 64, H = n * rowh + 16, sc = (rowh - 10) / 62;
+  const line = pickN(Object.keys(VEH), n);
+  let bg = `<defs><filter id="gy"><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="350" height="${H}" rx="22" fill="#6B7480"/><rect width="44" height="${H}" rx="22" fill="#5B6470"/><path d="M14 ${8 + n * rowh} H336" stroke="#fff" stroke-width="3"/>`;
+  const pieces = line.map((v, i) => {
+    const y = 8 + i * rowh, body = T(195, y + rowh - 6, sc, VEH[v]);
+    bg += `<path d="M14 ${y} H336" stroke="#fff" stroke-width="3"/><text x="28" y="${y + rowh / 2 + 8}" font-size="22" font-weight="700" fill="#fff" opacity=".85" text-anchor="middle">${i + 1}</text>`;
+    return { id: 'v' + i, label: v, svg: body, bb: [138, y + 2, 114, rowh - 6],
+      ol: `<g filter="url(#gy)" opacity=".35">${body}</g><rect x="52" y="${y + 5}" width="284" height="${rowh - 10}" rx="12" fill="none" stroke="#FFE27A" stroke-width="3" stroke-dasharray="10 7"/>` };
+  });
+  builder({ title: 'Gas station', name: 'parking line', bg, pieces, vb: `0 0 350 ${H}`, back: farm,
+    done: async my => {
+      await sleep(700); if (my !== wf) return;
+      if (round === 0) return park(1);
+      const q = store('ll-park') || { n: 4, wins: 0 }; q.wins++; if (q.wins >= 2 && q.n < 5) { q.n++; q.wins = 0; } store('ll-park', q);
+      finish({ title: 'Gas station', msg: 'Everyone is parked in a line! Beep beep!', art: bg + pieces.map(x => x.svg).join(''), vb: `0 0 350 ${H}`, again: () => park() });
+    } });
+}
+/* Pumpkin kitchen: see a dish, find the ingredients, chop, cook (stir, or the oven), then serve in a bowl or on a plate. */
+const KCHOP = { carrot: '#F2852A', potato: '#E8CFA0', tomato: '#E8434E', onion: '#F3E3C8', broccoli: '#3E8F3A', mushroom: '#E9D8C0', cheese: '#FFD45C', lettuce: '#9AD66A', cucumber: '#9AD66A', bokchoy: '#C9EAB4' };
+const kname = k => KITCHEN.nice[k] || k;
+function kitchen(pick) {
+  const my = ++wf; hush();
+  const K = KITCHEN, D = K.dishes.find(d => d.k === pick) || K.dishes[rnd(K.dishes.length)];
+  const method = /oven/.test(D.how) ? 'oven' : /pan/.test(D.how) ? 'pan' : /pot/.test(D.how) ? 'pot' : 'mix';
+  const inBowl = /bowl/.test(D.how);
+  const chop = D.ing.filter(k => KCHOP[k] || k === 'egg');
+  const steps = ['find', ...(chop.length ? ['chop'] : []), method === 'oven' ? 'oven' : 'stir', 'serve'];
+  let si = 0, got = [];
+  screen(`<header class="w-head"><button class="ib" id="whome" aria-label="Home">🏠</button><div class="w-dots" id="wdots"></div><button class="w-rt" id="wback">Farm</button></header>
+    <div class="w-model"><svg viewBox="-40 -30 80 60" aria-hidden="true">${K.dish[D.k]}</svg><div><small>Let's cook:</small><b>${esc(D.name)}</b></div></div>
+    <div class="w-say" id="wsay"></div><svg class="w-board" id="wk" viewBox="0 0 350 330" role="img" aria-label="Kitchen"></svg><div class="k-ctl" id="wctl"></div>`);
+  bindHome(); $('#wback').onclick = () => { hush(); farm(); };
+  const sc = $('#wk'), ctl = $('#wctl');
+  const dots = () => $('#wdots').innerHTML = steps.map((x, j) => `<i class="${j < si ? 'on' : j === si ? 'now' : ''}"></i>`).join('');
+  const ask = t => { setSay(t); talk(t, my); };
+  let moving = false;  // one step forward at a time, even with fast taps
+  const next = async words => { if (moving) return; moving = true; L().chime(); if (words) { setSay(words); hush(); await say(words); } if (my !== wf) return; await sleep(300); si++; moving = false; run(); };
+  const pt = e => { const m = sc.getScreenCTM().inverse(), q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [q.x, q.y]; };
+  const run = () => { if (my !== wf) return; dots(); ({ find, chop: chopStep, stir, oven, serve })[steps[si]](); };
+  function find() {
+    const need = D.ing.find(k => !got.includes(k));
+    if (!need) return next(D.ing.length > 1 ? 'We have everything!' : '');
+    const xs = D.ing.map((_, j) => 175 + (j - (D.ing.length - 1) / 2) * 84);
+    sc.innerHTML = K.bg + `<text x="175" y="40" font-size="17" font-weight="700" text-anchor="middle" fill="#6E6A80">You need:</text>`
+      + D.ing.map((k, j) => `<rect x="${xs[j] - 34}" y="56" width="68" height="68" rx="16" fill="#fff" stroke="${k === need ? '#F2C14E' : '#C9A06A'}" stroke-width="${k === need ? 4 : 2}" stroke-dasharray="${got.includes(k) ? 0 : '7 6'}"${k === need ? ' class="glowo"' : ''}/>`
+        + `<g opacity="${got.includes(k) ? 1 : .25}" ${got.includes(k) ? 'class="popin"' : ''}>${T(xs[j], 90, 1.2, K.ing[k])}</g>`).join('')
+      + '<rect x="60" y="210" width="230" height="64" rx="14" fill="#D9A066" stroke="#9C6A3A" stroke-width="2"/><path d="M80 210 Q175 140 270 210" stroke="#9C6A3A" stroke-width="6" fill="none"/>'
+      + got.map((k, j) => T(110 + j * 64, 206, 1, K.ing[k])).join('');
+    if (!ctl.dataset.on) {
+      const extra = pickN(Object.keys(K.ing).filter(k => !D.ing.includes(k)), 6 - D.ing.length);
+      ctl.dataset.on = 1; ctl.className = 'k-ctl k-grid';
+      ctl.innerHTML = shuffle([...D.ing, ...extra]).map(k => `<button class="w-card" data-k="${k}"><svg class="w-pic" viewBox="-28 -28 56 56">${K.ing[k]}</svg><span>${esc(kname(k))}</span></button>`).join('');
+      ctl.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+        const want = D.ing.find(k => !got.includes(k)); if (!want || my !== wf) return;
+        if (b.dataset.k === want) { got.push(want); b.classList.add('used'); L().chime(); hush(); say(`The ${kname(want)}!`); find(); }
+        else { L().boop(); if (L().S.errorless) ctl.querySelectorAll('[data-k]').forEach(x => x.dataset.k === want ? x.classList.add('glow') : x.classList.add('faded')); else { b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong'); } talk(`That is the ${kname(b.dataset.k)}. Find the ${kname(want)}.`, my); }
+      });
+    }
+    ask(got.length ? `Now find the ${kname(need)}.` : `Let's make ${D.name.toLowerCase()}! Find the ${kname(need)}.`);
+  }
+  function chopStep() {
+    let j = 0, cuts = 0, wait = false; ctl.dataset.on = ''; ctl.className = 'k-ctl'; ctl.innerHTML = '<p class="k-hint">Tap the board to chop!</p>';
+    const draw = () => {
+      const k = chop[j], egg = k === 'egg', c = KCHOP[k];
+      sc.innerHTML = K.bg + K.board + (egg && cuts ? '<ellipse cx="175" cy="168" rx="40" ry="26" fill="#fff" stroke="#E4DCCB"/><circle cx="175" cy="166" r="14" fill="#FFC93C"/>' : T(175, 165, 2.2 * (1 - cuts * .16), egg ? K.ing.egg : K.ing[k]))
+        + (egg ? '' : Array.from({ length: cuts * 2 }, (_, q) => `<ellipse cx="${236 + (q % 3) * 20}" cy="${188 - Math.floor(q / 3) * 14}" rx="9" ry="6" fill="${c}" stroke="#0002"/>`).join(''))
+        + `<g id="knife" class="${egg ? '' : 'knife'}">${egg ? '' : K.knife}</g>`;
+    };
+    const say1 = () => ask(chop[j] === 'egg' ? 'Crack the egg! Tap the board.' : `Chop the ${kname(chop[j])}! Tap, tap, tap.`);
+    draw(); say1();
+    sc.onclick = async () => {
+      if (my !== wf || j >= chop.length || wait) return;
+      const egg = chop[j] === 'egg'; cuts++; L().boop(); draw();
+      const kn = $('#knife'); kn && kn.classList.add('chop');
+      if (cuts >= (egg ? 1 : 3)) {
+        const w = egg ? 'Crack! Yellow yolk!' : `Chop, chop, chop! The ${kname(chop[j])} is ready.`;
+        j++; cuts = 0; wait = true; setSay(w); hush(); await say(w); wait = false; if (my !== wf) return;
+        if (j < chop.length) { draw(); say1(); } else { sc.onclick = null; next(''); }
+      }
+    };
+  }
+  function stir() {
+    ctl.className = 'k-ctl'; ctl.innerHTML = '<div class="w-prog"><i id="kprog"></i></div><p class="k-hint">Move your finger round and round.</p>';
+    const [cx, cy, rx, ry] = method === 'pan' ? [175, 150, 48, 9] : method === 'mix' ? [175, 150, 52, 9] : [175, 121, 44, 8];
+    const bits = D.ing.map((k, q) => Array.from({ length: 3 }, (_, r) => { const a = q * 2.1 + r * 2; return `<rect x="${cx + Math.cos(a) * rx * .7 - 5}" y="${cy + Math.sin(a) * ry * .7 - 3}" width="10" height="6" rx="2" fill="${KCHOP[k] || (k === 'egg' ? '#FFD45C' : k === 'peas' ? '#8CD06A' : k === 'berries' ? '#4A5DB8' : k === 'rice' || k === 'noodles' || k === 'pasta' || k === 'flour' ? '#F4E3B0' : '#F2C94C')}"/>`; }).join('')).join('');
+    const vessel = method === 'pot' ? K.stove + K.pot : method === 'pan' ? K.stove.replace(/<ellipse cx="175" cy="210"/, '<ellipse cx="175" cy="210" opacity="0"') + K.pan : T(175, 160, 3, K.empty_bowl);
+    const steam = method === 'mix' ? '' : [140, 210].map(x => `<path d="M${x} ${cy - 28} q-8 -12 0 -24 q8 -12 0 -24" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>`).join('');
+    sc.innerHTML = K.bg + vessel + `<g id="kbits">${bits}</g><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 6" class="glowo"/>${steam}<g id="kspoon" transform="translate(${cx + rx} ${cy})">${K.spoon}</g>`;
+    ask(method === 'mix' ? 'Mix it up! Stir round and round.' : 'Stir, stir, stir! Round and round.');
+    let acc = 0, last = null, done = false;
+    const move = e => {
+      if (done || my !== wf) return; const [x, y] = pt(e), a = Math.atan2((y - cy) / ry, (x - cx) / rx);
+      $('#kspoon').setAttribute('transform', `translate(${(cx + rx * Math.cos(a)).toFixed(1)} ${(cy + ry * Math.sin(a)).toFixed(1)})`);
+      $('#kbits').setAttribute('transform', `rotate(${(a * 20).toFixed(1)} ${cx} ${cy})`);
+      if (last !== null) { let d = Math.abs(a - last); if (d > Math.PI) d = 2 * Math.PI - d; acc += d; }
+      last = a; $('#kprog').style.width = Math.min(100, acc / (Math.PI * 6) * 100) + '%';
+      if (acc >= Math.PI * 6) { done = true; sc.onpointermove = null; next(method === 'mix' ? 'All mixed! Yum!' : 'It smells yummy! All cooked!'); }
+    };
+    sc.onpointerdown = e => { last = null; sc.setPointerCapture(e.pointerId); move(e); };
+    sc.onpointermove = e => { if (e.buttons || e.pointerType === 'touch') move(e); };
+    sc.onpointerup = () => { last = null; };
+  }
+  function oven() {
+    ctl.className = 'k-ctl'; ctl.innerHTML = '<div class="w-prog"><i id="kprog"></i></div><p class="k-hint">Tap the oven.</p>';
+    sc.innerHTML = K.bg + K.oven + `<g id="kwin" opacity=".5">${K.win}</g><g id="kin"></g>`;
+    ask(`Into the oven! Tap the oven.`);
+    sc.onclick = async () => {
+      sc.onclick = null; L().boop(); $('#kwin').setAttribute('opacity', 1); $('#kin').innerHTML = `<g class="popin">${T(175, 150, 1.3, K.dish[D.k])}</g>`;
+      setSay('Bake, bake… wait for the ding!'); hush(); say('Bake, bake. Wait for the ding!');
+      for (let t = 1; t <= 20; t++) { await sleep(200); if (my !== wf) return; $('#kprog').style.width = t * 5 + '%'; }
+      next('Ding! It is ready!');
+    };
+  }
+  function serve() {
+    sc.onpointerdown = sc.onpointermove = sc.onpointerup = null;
+    const table = K.bg + '<rect y="210" width="350" height="120" fill="#C98D5C"/><path d="M0 210 H350" stroke="#A8703E" stroke-width="4"/>';
+    sc.innerHTML = table;
+    const right = inBowl ? 'bowl' : 'plate';
+    ctl.className = 'k-ctl k-two'; ctl.innerHTML = ['bowl', 'plate'].map(k => `<button class="w-card" data-k="${k}"><svg class="w-pic" viewBox="-40 -30 80 60">${K['empty_' + k]}</svg><span>${cap(k)}</span></button>`).join('');
+    ask(`Time to serve. A bowl, or a plate?`);
+    ctl.querySelectorAll('[data-k]').forEach(b => b.onclick = async () => {
+      if (b.dataset.k !== right) { L().boop(); b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong'); talk(`${D.name} goes ${inBowl ? 'in a bowl' : 'on a plate'}.`, my); return; }
+      L().chime(); sc.innerHTML = table + `<g class="popin">${T(175, 196, 2.6, K.dish[D.k])}</g>`;
+      const w = `${D.name}, ${inBowl ? 'in a bowl' : 'on a plate'}. Yum!`; setSay(w); hush(); await say(w); if (my !== wf) return; await sleep(400);
+      finish({ title: 'Pumpkin kitchen', msg: `You made ${D.name.toLowerCase()}! Yum, yum!`, art: table + T(175, 196, 2.6, K.dish[D.k]), vb: '0 0 350 330', again: () => kitchen() });
+    });
+  }
+  run();
 }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -164,7 +336,9 @@ function builder({ title, name, bg, pieces, vb, back, done, levelNote }) {
     const n = next();
     $('#wdots').innerHTML = pieces.map((p, i) => `<i class="${placed.has(p.id) ? 'on' : p === n ? 'now' : ''}"></i>`).join('');
     $('#wboard').innerHTML = bg + pieces.map(p => placed.has(p.id) ? `<g class="${p.id === justPlaced ? 'popin' : ''}">${p.svg}</g>` : outline(p, p === n)).join('');
-    $('#wtray').innerHTML = tray.map(id => { const p = byId(id), [x, y, w, h] = p.bb, m = Math.max(w, h) * .08; return `<button data-p="${id}" aria-label="${esc(p.label)}"><svg viewBox="${x - m} ${y - m} ${w + 2 * m} ${h + 2 * m}" aria-hidden="true">${p.svg}</svg></button>`; }).join('');
+    // one button for each kind of piece (8 track pieces are only 3 or 4 kinds)
+    const shown = []; tray.forEach(id => { if (!shown.some(x => byId(x).label === byId(id).label)) shown.push(id); });
+    $('#wtray').innerHTML = shown.map(id => { const p = byId(id), [x, y, w, h] = p.bb, m = Math.max(w, h) * .08; return `<button data-p="${id}" aria-label="${esc(p.label)}"><svg viewBox="${x - m} ${y - m} ${w + 2 * m} ${h + 2 * m}" aria-hidden="true">${p.svg}</svg></button>`; }).join('');
     bindTray();
   };
   const ask = (first) => { const n = next(); if (!n) return; const t = first ? `Look! Let's build ${/^(a|an) /.test(name) ? name : 'the ' + name}. Find the ${n.label}.` : `Now find the ${n.label}.`; setSay(`Find the ${n.label}.`); talk(t, my); };
@@ -227,14 +401,16 @@ function blocksDone(m, q, up) {
 }
 
 /* =====================================================================
-   MY DAY: step-by-step days, and places to fill
+   MY DAY: days out, routines, and places to fill
    ===================================================================== */
-const DAYS = [['cafe', 'Café', 'th_cafe', '#FCE4D2'], ['ice', 'Ice cream', 'th_ice', '#FFE1E8'], ['bath', 'Baby bath', 'th_bath', '#DCEBFF'], ['air', 'Airport', 'th_air', '#ECE2FF'], ['shop', 'Supermarket', 'th_shop', '#E2F3DA'], ['places', 'Places & parties', 'th_places', '#FFF1BF']];
+// In the order of a day: morning teeth, toilet, breakfast out, shopping, a trip, bath at night.
+const DAYS = [['teeth', 'Brush teeth', 'th_teeth', '#E0F2FA'], ['toilet', 'Toilet time', 't_flush', '#E2F3DA'], ['cafe', 'Café', 'th_cafe', '#FCE4D2'], ['ice', 'Ice cream', 'th_ice', '#FFE1E8'],
+  ['shop', 'Supermarket', 'th_shop', '#FFF0D6'], ['places', 'Places & parties', 'th_places', '#FFF1BF'], ['bath', 'Baby bath', 'th_bath', '#DCEBFF']];
 function myDay() {
   const my = ++wf; hush();
-  screen(`${head('My Day')}<div class="w-tiles" style="grid-template-rows:repeat(3,minmax(0,1fr))">${DAYS.map(([id, n, a, c], i) => `<button class="w-tile" data-d="${id}" style="background:${c};animation-delay:${i * 60}ms">${svgOf(a)}<span>${n}</span></button>`).join('')}</div>`);
+  screen(`${head('My Day')}<div class="w-tiles" style="grid-template-rows:repeat(4,minmax(0,1fr))">${DAYS.map(([id, n, a, c], i) => `<button class="w-tile" data-d="${id}" style="background:${c};animation-delay:${i * 60}ms">${svgOf(a)}<span><b class="w-num">${i + 1}</b> ${n}</span></button>`).join('')}</div>`);
   bindHome();
-  app().querySelectorAll('[data-d]').forEach(b => b.onclick = () => { hush(); ({ cafe, ice, bath, air, shop, places })[b.dataset.d](); });
+  app().querySelectorAll('[data-d]').forEach(b => b.onclick = () => { hush(); ({ teeth, toilet, cafe, ice, shop: () => shop(myDay), places, bath })[b.dataset.d](); });
   talk('My Day! Where shall we go?', my);
 }
 const BUB = (x, y, r) => `<g><circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".6" stroke="#BFE0F2" stroke-width="1.2"/><path d="M${x - r * .5} ${y - r * .3} a${r * .6} ${r * .6} 0 0 1 ${r * .5} ${-r * .4}" stroke="#fff" stroke-width="${Math.max(1.2, r * .18)}" fill="none" stroke-linecap="round"/></g>`;
@@ -242,19 +418,21 @@ const ghostSpot = (x, y, w, h, r = 16) => `<rect x="${x - w / 2}" y="${y - h / 2
 const emo = (e, x, y, size) => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central">${e}</text>`;
 
 /* A day of steps. Each step: chip, q, choices() -> [[key,label]], answer (optional), times (picks needed), pick(st,key) -> words to say. */
-function day({ id, title, color, vb = '0 0 350 220', steps, scene, endText, again }) {
+function day({ id, title, color, vb = '0 0 350 220', steps, scene, endText, again, back = myDay, backLabel = 'My Day' }) {
   const my = ++wf; hush();
   const st = { picks: [] }; let i = 0, n = 0, used = [];
   screen(`${head(title)}<div class="w-chips" id="wchips"></div><div class="w-say" id="wsay"></div>
     <svg class="w-scene" id="wscene" viewBox="${vb}" role="img" aria-label="${esc(title)}"></svg><div class="w-cards" id="wcards"></div>`, '', color);
-  bindHome(myDay);
-  const chips = [...new Set(steps.map(s => s.chip))];
+  bindHome(back);
   const draw = () => {
+    const chips = [...new Set(steps.filter(x => !(x.skip && x.skip(st))).map(x => x.chip))];
     const s = steps[i], cur = s ? s.chip : null, ci = chips.indexOf(cur);
     $('#wchips').innerHTML = chips.map((c, k) => `<span class="${k < ci || !s ? 'done' : k === ci ? 'now' : ''}">${k < ci || !s ? '✓ ' : ''}${esc(c)}</span>`).join('');
     $('#wscene').innerHTML = scene(st, s);
   };
   const ask = () => {
+    while (steps[i] && steps[i].skip && steps[i].skip(st)) i++;
+    if (i >= steps.length) return end();
     const s = steps[i]; draw();
     const ch = s.choices(st).filter(([k]) => !used.includes(k));
     const box = $('#wcards'); box.className = 'w-cards' + (ch.length === 1 ? ' n1' : ch.length === 3 ? ' n3' : '');
@@ -283,8 +461,8 @@ function day({ id, title, color, vb = '0 0 350 220', steps, scene, endText, agai
   const end = async () => {
     draw(); L().fanfare();
     $('#wcards').className = 'w-btns'; $('#wcards').style.flex = 'none';
-    $('#wcards').innerHTML = `<button id="wagain">Again</button><button class="main" id="wmore">My Day</button>`;
-    $('#wagain').onclick = () => { hush(); again(); }; $('#wmore').onclick = () => { hush(); myDay(); };
+    $('#wcards').innerHTML = `<button id="wagain">Again</button><button class="main" id="wmore">${esc(backLabel)}</button>`;
+    $('#wagain').onclick = () => { hush(); again(); }; $('#wmore').onclick = () => { hush(); back(); };
     setSay(endText(st)); hush(); await say(endText(st));
   };
   ask();
@@ -298,15 +476,13 @@ function cafe() {
     steps: [
       { chip: 'Drink', q: 'What would you like to drink?', choices: () => D, pick: (s, k, l) => (s.drink = k, s.dl = l, `${l}, please!`) },
       { chip: 'Treat', q: 'What would you like to eat?', choices: () => F, pick: (s, k, l) => (s.treat = k, s.tl = l, `${l}, please! Thank you.`) },
-      { chip: 'Pay', q: 'Time to pay. Card or coins?', choices: () => [['card', 'Card'], ['coins', 'Coins']], pick: (s, k) => (s.paid = k, k === 'card' ? 'Beep! Thank you!' : 'Clink, clink! Thank you!') },
-      { chip: 'Enjoy', q: s => `Let's eat! Tap the ${s.tl.toLowerCase()} and the ${s.dl.toLowerCase()}.`, times: 2, choices: s => [[s.treat, s.tl], [s.drink, s.dl]].filter(([k]) => !(s.ate || []).includes(k)),
-        pick: (s, k) => ((s.ate = s.ate || []).push(k), k === s.drink ? 'Sip, sip. Yum!' : 'Munch, munch. Yum!') }],
+      { chip: 'Pay', q: 'Time to pay. Card or coins?', choices: () => [['card', 'Card'], ['coins', 'Coins']], pick: (s, k) => (s.paid = k, k === 'card' ? 'Beep! Thank you!' : 'Clink, clink! Thank you!') }],
     scene: (s, step) => ART.cafe_bg.svg
       + (s.drink && !(s.ate || []).includes(s.drink) ? T(132, 100, .8, ART[s.drink].svg) : '')
       + (s.treat && !(s.ate || []).includes(s.treat) ? T(240, 118, .66, ART[s.treat].svg) : step && step.chip === 'Treat' ? ghostSpot(240, 114, 80, 50) : '')
       + (step && step.chip === 'Drink' ? ghostSpot(132, 104, 64, 60) : '')
       + (s.paid ? `<g class="popin">${T(300, 186, .4, ART[s.paid].svg)}</g>` : ''),
-    endText: () => 'All gone! Yum! Thank you, café!' });
+    endText: s => `Here is your ${s.tl.toLowerCase()} and ${s.dl.toLowerCase()}. Enjoy!` });
 }
 // Ice cream
 function ice() {
@@ -326,35 +502,203 @@ function ice() {
     },
     endText: () => 'Here is your ice cream! Lick, lick. Yum!' });
 }
-// Baby bath: each step needs one thing.
+/* Baby bath, hands-on: rub soap in circles, shampoo the hair, pour water, wrap the towel, rub lotion, then pajamas one piece at a time. */
 function bath() {
-  const ALL = [['soap', 'Soap'], ['shampoo', 'Shampoo'], ['jug', 'Water'], ['towel', 'Towel'], ['clothes', 'Clothes']];
-  const four = ans => shuffle([ALL.find(a => a[0] === ans), ...pickN(ALL.filter(a => a[0] !== ans), 3)]);
-  const step = (chip, q, ans, words, set) => ({ chip, q, answer: () => ans, choices: () => four(ans), hint: () => `We need the ${ALL.find(a => a[0] === ans)[1].toLowerCase()}.`, pick: s => (set(s), words) });
-  day({ id: 'bath', title: 'Baby bath', color: '#F5FAFC', again: bath,
+  const my = ++wf; hush();
+  const R = ROUTINE;
+  const STEPS = [
+    { chip: 'Soap', tool: 'soap', kind: 'rub', zone: [175, 146, 52], q: 'Rub the soap on baby. Round and round!', words: 'Rub, rub, rub! Bubbles!' },
+    { chip: 'Hair', tool: 'shampoo', kind: 'rub', zone: [175, 72, 40], q: "Now rub shampoo on baby's hair.", words: 'Scrub, scrub! Bubbly hair!' },
+    { chip: 'Rinse', tool: 'jug', kind: 'pour', q: 'Pour water to rinse. Touch and hold over baby.', words: 'Splash! All clean!' },
+    { chip: 'Towel', tool: 'towel', kind: 'put', q: 'Time to dry. Wrap baby in the towel.', words: 'Pat, pat. Warm and dry!' },
+    { chip: 'Lotion', tool: 'lotion', kind: 'rub', zone: [175, 150, 62], q: 'Rub lotion on baby. Soft and smooth!', words: 'Soft and shiny!' },
+    { chip: 'PJ top', tool: 'pj_top', kind: 'put', q: 'Put on the pajama top.', words: 'Arms in, head through!' },
+    { chip: 'PJ pants', tool: 'pj_bot', kind: 'put', q: 'Now the pajama pants.', words: 'Legs in! All dressed!' }];
+  const NAMES = { soap: 'Soap', shampoo: 'Shampoo', jug: 'Water', towel: 'Towel', lotion: 'Lotion', pj_top: 'PJ top', pj_bot: 'PJ pants' };
+  let i = 0, prog = 0, foam = [], hairFoam = [], shine = [], held = null, busy = false;
+  screen(`${head('Baby bath')}<div class="w-chips" id="wchips"></div><div class="w-say" id="wsay"></div>
+    <svg class="w-scene b-scene" id="wscene" viewBox="0 0 350 300" role="img" aria-label="Baby bath"></svg><div class="k-ctl" id="wctl"></div>`, '', '#F5FAFC');
+  bindHome(myDay);
+  const sc = $('#wscene'), ctl = $('#wctl');
+  const pt = e => { const m = sc.getScreenCTM().inverse(), q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [q.x, q.y]; };
+  const BABY = (k, y = 128, s = 1.5) => T(175, y, s, R[k]);
+  const ghost = svg => `<g class="halo" style="filter:drop-shadow(0 0 6px #FFD66A)"><g opacity=".4">${svg}</g></g>`;
+  const scene = () => {
+    const st = STEPS[i] || {}, c = i;
+    let g;
+    if (c <= 2) {
+      const wet = c === 2 && prog >= 1;
+      g = R.bath_bg + BABY(c === 2 ? 'baby_wet' : 'baby_bare') + (c < 2 || (c === 2 && prog < 1) ? foam.map(([x, y, r]) => BUB(x, y, r * (c === 2 ? 1 - prog : 1))).join('') + hairFoam.map(([x, y, r]) => BUB(x, y, r * (c === 2 ? 1 - prog : 1))).join('') : '') + R.tub_front;
+      if (c === 2 && held) g += T(held[0], held[1] - 40, 1, R.jug) + `<path d="M${held[0] - 14} ${held[1] - 46} Q${held[0] - 22} ${held[1] - 20} ${held[0] - 24} ${held[1] + 10}" stroke="#7FC8F0" stroke-width="7" fill="none" stroke-linecap="round" opacity=".85"/>`;
+    } else if (c === 3) {
+      g = R.bath_bg + R.mat + BABY('baby_wet', 132, 1.55) + (prog >= 1 ? `<g class="popin">${BABY('towel_wrap', 132, 1.55)}</g>` : ghost(BABY('towel_wrap', 132, 1.55)));
+    } else {
+      const k = c >= 7 ? 'baby_dressed' : c === 6 ? (prog >= 1 ? 'baby_dressed' : 'baby_top') : c === 5 ? (prog >= 1 ? 'baby_top' : 'baby_diaper') : 'baby_diaper';
+      g = R.warm_bg + R.mat5 + BABY(k, 132, 1.55) + shine.map(([x, y]) => `<path d="M${x} ${y - 6} l2 4 l4 2 l-4 2 l-2 4 l-2 -4 l-4 -2 l4 -2Z" fill="#fff" stroke="#F2C94C" stroke-width=".8"/>`).join('');
+      if (c === 5 && prog < 1) g += ghost(BABY('pj_top', 132, 1.55));
+      if (c === 6 && prog < 1) g += ghost(BABY('pj_bot', 132, 1.55));
+    }
+    if (held && st.kind === 'rub') g += T(held[0], held[1], 1, R[st.tool]);
+    if (st.zone && prog < 1 && !held) g += `<ellipse cx="${st.zone[0]}" cy="${st.zone[1]}" rx="${st.zone[2] * .7}" ry="${st.zone[2] * .45}" fill="none" stroke="#4F8FD9" stroke-width="3" stroke-dasharray="7 6" class="glowo"/>`;
+    sc.innerHTML = g;
+    const chips = STEPS.map(x => x.chip);
+    $('#wchips').innerHTML = chips.map((x, k) => `<span class="${k < i ? 'done' : k === i ? 'now' : ''}">${k < i ? '✓' : esc(x)}</span>`).join('');
+  };
+  const bar = () => { const b = $('#bprog'); if (b) b.style.width = Math.min(100, prog * 100) + '%'; };
+  const ask = () => {
+    const st = STEPS[i]; prog = 0; held = null; busy = false; scene();
+    ctl.className = 'k-ctl';
+    ctl.innerHTML = `<button class="w-card glow" id="btool">${svgOf('r_' + st.tool, 'w-pic')}<span>${NAMES[st.tool]}</span></button>`
+      + (st.kind === 'put' ? '<p class="k-hint">Tap it, or drag it onto baby.</p>' : `<div class="w-prog"><i id="bprog"></i></div><p class="k-hint">${st.kind === 'pour' ? 'Touch and hold over baby.' : 'Touch baby and rub in circles.'}</p>`);
+    setSay(st.q); talk(st.q, my);
+    if (st.kind === 'put') {
+      const put = () => { if (busy) return; busy = true; prog = 1; L().chime(); scene(); done(); };
+      $('#btool').onclick = put;
+      $('#btool').onpointerdown = e => { const up = ev => { removeEventListener('pointerup', up); const r = sc.getBoundingClientRect(); if (ev.clientY < r.bottom && ev.clientY > r.top) put(); }; addEventListener('pointerup', up); };
+    }
+  };
+  const done = async () => {
+    const st = STEPS[i]; held = null; scene(); setSay(st.words); hush(); await say(st.words); if (my !== wf) return; await sleep(350);
+    i++; if (i < STEPS.length) return ask();
+    scene(); L().fanfare(); ctl.className = 'w-btns'; ctl.innerHTML = '<button id="wagain">Again</button><button class="main" id="wmore">My Day</button>';
+    $('#wagain').onclick = () => { hush(); bath(); }; $('#wmore').onclick = () => { hush(); myDay(); };
+    const w = 'Clean, dry, and cozy! Good night, baby!'; setSay(w); hush(); say(w);
+  };
+  let lastP = null, pourT = null;
+  sc.onpointerdown = e => {
+    const st = STEPS[i]; if (!st || busy || st.kind === 'put') return;
+    sc.setPointerCapture(e.pointerId); held = pt(e); lastP = held; scene();
+    if (st.kind === 'pour') {
+      clearInterval(pourT);
+      pourT = setInterval(() => { if (my !== wf || !held) return clearInterval(pourT); prog += .05; bar(); scene(); if (prog >= 1 && !busy) { busy = true; clearInterval(pourT); done(); } }, 120);
+    }
+  };
+  sc.onpointermove = e => {
+    const st = STEPS[i]; if (!held || !st || busy) return;
+    const p = pt(e); held = p;
+    if (st.kind === 'rub') {
+      const [zx, zy, zr] = st.zone, inside = Math.hypot(p[0] - zx, (p[1] - zy) * 1.3) < zr * 1.2;
+      const d = Math.hypot(p[0] - lastP[0], p[1] - lastP[1]);
+      if (inside && d > 8) {
+        prog += d / 420; lastP = p;
+        const r = 4 + Math.random() * 5;
+        if (st.tool === 'soap') foam.push([p[0], p[1], r]); else if (st.tool === 'shampoo') hairFoam.push([p[0], Math.min(p[1], 76), r + 1]); else shine.push([p[0], p[1]]);
+        if (foam.length > 18) foam.shift(); if (hairFoam.length > 16) hairFoam.shift(); if (shine.length > 10) shine.shift();
+      }
+      bar();
+      if (prog >= 1) { busy = true; held = null; L().chime(); done(); return; }
+    }
+    scene();
+  };
+  sc.onpointerup = sc.onpointercancel = () => { held = null; clearInterval(pourT); if (!busy) scene(); };
+  ask();
+}
+/* Brush teeth: toothpaste on the brush, brush the top teeth and the bottom teeth in little circles, spit, rinse. */
+const TOOTH = {
+  face: (open = true, clean = 0) => `<defs><radialGradient id="tfs" cx=".45" cy=".35" r=".8"><stop offset="0" stop-color="#FFE6D4"/><stop offset=".7" stop-color="#F6D2B5"/><stop offset="1" stop-color="#E8B898"/></radialGradient></defs>`
+    + '<rect width="350" height="300" rx="24" fill="#E8F6FB"/><path d="M0 250 H350 V300 H0Z" fill="#CFE8F2"/>'
+    + '<circle cx="175" cy="150" r="118" fill="url(#tfs)" stroke="#D9A88A" stroke-width="2"/><path d="M64 120 Q70 34 175 30 Q280 34 286 120 Q262 70 175 66 Q88 70 64 120Z" fill="#1B1B22"/>'
+    + '<path d="M118 112 q14 -10 28 0 M204 112 q14 -10 28 0" stroke="#2B2B33" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="104" cy="168" r="16" fill="#F7A9A0" opacity=".5"/><circle cx="246" cy="168" r="16" fill="#F7A9A0" opacity=".5"/>'
+    + (open ? '<path d="M110 160 Q175 150 240 160 Q238 236 175 240 Q112 236 110 160Z" fill="#7A2230" stroke="#B5475A" stroke-width="5"/><ellipse cx="175" cy="222" rx="38" ry="14" fill="#E87A8A"/>'
+      + [0, 1, 2, 3, 4, 5].map(i => `<rect x="${121 + i * 18}" y="160" width="17" height="${i === 0 || i === 5 ? 14 : 18}" rx="5" fill="#fff" stroke="#E4DCCB"/>`).join('')
+      + [0, 1, 2, 3, 4].map(i => `<rect x="${130 + i * 18}" y="${i === 0 || i === 4 ? 214 : 210}" width="17" height="16" rx="5" fill="#fff" stroke="#E4DCCB"/>`).join('')
+      : '<path d="M128 190 Q175 230 222 190" stroke="#B5475A" stroke-width="7" fill="none" stroke-linecap="round"/>'),
+  brush: (paste = false) => '<g><rect x="-6" y="0" width="12" height="80" rx="6" fill="#4F8FD9" stroke="#2E6AB0"/><rect x="-7" y="-26" width="14" height="28" rx="4" fill="#fff" stroke="#9AA6B2"/>'
+    + [-20, -14, -8].map(y => `<path d="M-6 ${y} h-8" stroke="#BFE3F5" stroke-width="3" stroke-linecap="round"/>`).join('')
+    + (paste ? '<path d="M-14 -26 q-6 6 0 12 q6 -2 0 -12Z M-14 -22 q-8 6 -2 12" fill="#fff" stroke="#7FD0C2" stroke-width="2"/>' : '') + '</g>',
+  tube: '<g transform="rotate(-20)"><path d="M-12 -30 H12 L10 26 H-10Z" fill="#fff" stroke="#4F8FD9" stroke-width="2"/><path d="M-11 -10 H11" stroke="#4F8FD9" stroke-width="6"/><rect x="-6" y="26" width="12" height="10" rx="2" fill="#4F8FD9"/></g>',
+  cup: '<path d="M-18 -24 H18 L14 26 Q0 30 -14 26Z" fill="#9FD3C8" stroke="#5EA89A" stroke-width="2"/><ellipse cx="0" cy="-24" rx="18" ry="5" fill="#BFE6F7" stroke="#5EA89A"/>'
+};
+ART.th_teeth = { vb: '0 0 350 300', svg: TOOTH.face(false) };
+ART.tt_brush = { vb: '-45 -45 90 90', svg: T(0, -12, .7, TOOTH.brush(true)) };
+ART.tt_paste = { vb: '-45 -45 90 90', svg: TOOTH.tube };
+ART.tt_cup = { vb: '-45 -45 90 90', svg: TOOTH.cup };
+ART.tt_spit = { vb: '-45 -45 90 90', svg: '<ellipse cx="0" cy="18" rx="34" ry="12" fill="#fff" stroke="#9AA6B2" stroke-width="2"/><ellipse cx="0" cy="16" rx="24" ry="7" fill="#DDEFF6"/>' + [[-6, -14], [6, -22], [0, -4]].map(([x, y]) => `<path d="M${x} ${y} q5 8 0 11 q-5 -3 0 -11Z" fill="#BFE6F7" stroke="#7FC8F0"/>`).join('') };
+function teeth() {
+  const my = ++wf; hush();
+  const STEPS = [
+    { chip: 'Paste', kind: 'put', tool: 'tt_paste', name: 'Toothpaste', q: 'Put a little toothpaste on the brush.', words: 'A little blob, like a pea!' },
+    { chip: 'Top', kind: 'rub', zone: [175, 168, 70, 16], tool: 'tt_brush', name: 'Toothbrush', q: 'Brush the top teeth. Little circles!', words: 'Brush, brush, brush! Top teeth clean!' },
+    { chip: 'Bottom', kind: 'rub', zone: [175, 218, 54, 14], tool: 'tt_brush', name: 'Toothbrush', q: 'Now the bottom teeth. Round and round!', words: 'Bottom teeth clean!' },
+    { chip: 'Spit', kind: 'put', tool: 'tt_spit', name: 'Spit', q: 'Spit out the toothpaste.', words: 'Ptooey! In the sink.' },
+    { chip: 'Rinse', kind: 'put', tool: 'tt_cup', name: 'Cup of water', q: 'Rinse with water.', words: 'Swish, swish, spit! Sparkly teeth!' }];
+  let i = 0, prog = 0, held = null, busy = false, foam = [], last = null;
+  screen(`${head('Brush teeth')}<div class="w-chips" id="wchips"></div><div class="w-say" id="wsay"></div>
+    <svg class="w-scene b-scene" id="wscene" viewBox="0 0 350 300" role="img" aria-label="Brushing teeth"></svg><div class="k-ctl" id="wctl"></div>`, '', '#F2FAFD');
+  bindHome(myDay);
+  const sc = $('#wscene'), ctl = $('#wctl');
+  const pt = e => { const m = sc.getScreenCTM().inverse(), q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [q.x, q.y]; };
+  const scene = () => {
+    const st = STEPS[i] || {}, end = i >= STEPS.length;
+    let g = TOOTH.face(!end && i < 4 || (i === 4 && prog < 1));
+    if (i >= 1 && i <= 3) g += foam.map(([x, y, r]) => BUB(x, y, r)).join('');
+    if (end) g += [[120, 186], [175, 206], [230, 186]].map(([x, y], k) => `<path d="M${x} ${y - 10} l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3Z" fill="#fff" stroke="#F2C94C" stroke-width="1.5"><animate attributeName="opacity" values="1;.2;1" dur="1.2s" begin="${k * .3}s" repeatCount="indefinite"/></path>`).join('');
+    if (st.zone && prog < 1 && !held) g += `<ellipse cx="${st.zone[0]}" cy="${st.zone[1]}" rx="${st.zone[2]}" ry="${st.zone[3] + 8}" fill="none" stroke="#4F8FD9" stroke-width="3" stroke-dasharray="7 6" class="glowo"/>`;
+    if (held && st.kind === 'rub') g += `<g transform="translate(${held[0]} ${held[1]}) rotate(-70)">${TOOTH.brush(true)}</g>`;
+    if (i === 0 && prog >= 1) g += `<g class="popin" transform="translate(290 120) rotate(-30)">${TOOTH.brush(true)}</g>`;
+    sc.innerHTML = g;
+    $('#wchips').innerHTML = STEPS.map((x, k) => `<span class="${k < i ? 'done' : k === i ? 'now' : ''}">${k < i ? '✓' : esc(x.chip)}</span>`).join('');
+  };
+  const ask = () => {
+    const st = STEPS[i]; prog = 0; held = null; busy = false; scene();
+    ctl.className = 'k-ctl';
+    ctl.innerHTML = `<button class="w-card glow" id="btool">${svgOf(st.tool, 'w-pic')}<span>${st.name}</span></button>`
+      + (st.kind === 'put' ? '<p class="k-hint">Tap it.</p>' : '<div class="w-prog"><i id="bprog"></i></div><p class="k-hint">Touch the teeth and brush in little circles.</p>');
+    setSay(st.q); talk(st.q, my);
+    if (st.kind === 'put') $('#btool').onclick = () => { if (busy) return; busy = true; prog = 1; L().chime(); scene(); done(); };
+  };
+  const done = async () => {
+    const st = STEPS[i]; held = null; scene(); setSay(st.words); hush(); await say(st.words); if (my !== wf) return; await sleep(350);
+    i++; if (i === 3) foam = []; if (i < STEPS.length) return ask();
+    scene(); L().fanfare(); ctl.className = 'w-btns'; ctl.innerHTML = '<button id="wagain">Again</button><button class="main" id="wmore">My Day</button>';
+    $('#wagain').onclick = () => { hush(); teeth(); }; $('#wmore').onclick = () => { hush(); myDay(); };
+    const w = 'Sparkly clean teeth! Big smile!'; setSay(w); hush(); say(w);
+  };
+  sc.onpointerdown = e => { const st = STEPS[i]; if (!st || busy || st.kind !== 'rub') return; try { sc.setPointerCapture(e.pointerId); } catch (err) {} held = pt(e); last = held; scene(); };
+  sc.onpointermove = e => {
+    const st = STEPS[i]; if (!held || !st || busy) return;
+    const p = pt(e); held = p; const [zx, zy, rx, ry] = st.zone;
+    const inside = Math.abs(p[0] - zx) < rx + 14 && Math.abs(p[1] - zy) < ry + 22, d = Math.hypot(p[0] - last[0], p[1] - last[1]);
+    if (inside && d > 8) { prog += d / 420; last = p; foam.push([p[0], p[1], 4 + Math.random() * 4]); if (foam.length > 14) foam.shift(); }
+    const b = $('#bprog'); if (b) b.style.width = Math.min(100, prog * 100) + '%';
+    if (prog >= 1) { busy = true; L().chime(); done(); return; }
+    scene();
+  };
+  sc.onpointerup = sc.onpointercancel = () => { held = null; if (!busy) scene(); };
+  ask();
+}
+/* Toilet time: practise the order. Wee: lid up and stand. Poo: sit and wait, then ask Mama to wipe. Then pants up, flush, wash hands. */
+function toilet() {
+  const R = ROUTINE;
+  const three = (ans, l, others) => () => shuffle([[ans, l], ...others]);
+  const OTH = { t_pants_down: 'Pants down', t_pants_up: 'Pants up', t_flush: 'Flush', t_wash: 'Wash hands', t_lid_up: 'Lid up', t_sit: 'Sit and wait', t_wipe: 'Wipe' };
+  const step = (chip, q, ans, words, set, extra) => ({ chip, q, answer: () => ans, choices: three(ans, OTH[ans], pickN(Object.entries(OTH).filter(([k]) => k !== ans && !(extra || []).includes(k)), 2)),
+    hint: () => `First, ${OTH[ans].toLowerCase()}.`, pick: st => (set(st), words) });
+  const bubble = t => `<g transform="translate(236 64)"><rect x="-62" y="-26" width="124" height="40" rx="18" fill="#fff" stroke="#4F6FA8" stroke-width="2.5"/><path d="M-20 14 L-34 34 L-6 14" fill="#fff" stroke="#4F6FA8" stroke-width="2.5" stroke-linejoin="round"/><text x="0" y="1" font-size="16" font-weight="700" text-anchor="middle" fill="#3D3B4F">${t}</text></g>`;
+  day({ id: 'toilet', title: 'Toilet time', color: '#F7FBF0', vb: '0 0 350 300', again: toilet,
     steps: [
-      step('Soap', 'Rub the soap to make bubbles.', 'soap', 'Rub, rub, rub! Bubbles!', s => s.soap = 1),
-      step('Hair', 'Now wash the hair.', 'shampoo', 'Scrub, scrub! Clean hair!', s => s.hair = 1),
-      step('Rinse', 'Rinse off the bubbles.', 'jug', 'Splash! All clean!', s => { s.rinse = 1; }),
-      step('Towel', 'Time to dry. What do we need?', 'towel', 'Pat, pat. All dry!', s => s.towel = 1),
-      step('Dress', 'Now get dressed.', 'clothes', 'Arms in, legs in. All dressed!', s => s.dress = 1)],
-    scene: s => {
-      let g = ART.bath_bg.svg;
-      if (s.dress) return g + ART.tub_front.svg + `<g class="popin">${T(175, 120, 1.1, ART.baby_dressed.svg)}</g>`;
-      if (s.towel) return g + ART.tub_front.svg + `<g class="popin">${T(175, 118, 1.1, ART.baby_towel.svg)}</g>`;
-      g += T(175, 104, 1.05, ART.baby.svg);
-      if (s.hair && !s.rinse) g += [[156, 72, 9], [168, 64, 10], [182, 64, 10], [194, 72, 9]].map(([x, y, r]) => BUB(x, y, r)).join('');
-      g += ART.tub_front.svg + T(262, 100, .9, ART.duck.svg);
-      if (s.soap && !s.rinse) g += [[112, 92, 10], [128, 80, 7], [232, 88, 11], [250, 76, 7], [214, 70, 6], [100, 76, 6], [140, 96, 8]].map(([x, y, r]) => BUB(x, y, r)).join('');
-      if (s.rinse) g += [[150, 40], [170, 30], [190, 42], [160, 54], [182, 56]].map(([x, y]) => `<path d="M${x} ${y} q-5 8 0 11 q5 -3 0 -11Z" fill="#7CC3E3"/>`).join('');
-      return g;
+      { chip: 'Go', q: 'Do you need a wee, or a poo?', choices: () => [['r_wee', 'Wee'], ['r_poo', 'Poo']], pick: (st, k) => (st.kind = k === 'r_wee' ? 'wee' : 'poo', `I need to go ${st.kind}! Let's go to the toilet.`) },
+      step('Pants ↓', 'What do we do first?', 't_pants_down', 'Pants down.', st => st.down = 1, ['t_wipe']),
+      { ...step('Wee', 'Wee time! What next?', 't_lid_up', 'Lid up, and stand. Wee wee!', st => st.wee = 1, ['t_sit']), skip: st => st.kind !== 'wee' },
+      { ...step('Poo', 'Poo time! What next?', 't_sit', 'Sit on the toilet, and wait. One, two, three. Poo!', st => st.sat = 1, ['t_lid_up']), skip: st => st.kind !== 'poo' },
+      { ...step('Wipe', 'All done! What next?', 't_wipe', 'Mama, please wipe my bottom! Thank you, Mama.', st => st.wiped = 1), skip: st => st.kind !== 'poo' },
+      step('Pants ↑', 'What next?', 't_pants_up', 'Pants up!', st => st.up = 1, ['t_pants_down']),
+      step('Flush', 'What next?', 't_flush', 'Flush! Whoosh!', st => st.flush = 1, ['t_pants_down']),
+      step('Wash', 'Last one. What next?', 't_wash', 'Wash hands with soap. Rub, rub, rinse. All clean!', st => st.wash = 1, ['t_pants_down'])],
+    scene: (st, s) => {
+      if (st.wash || (s && s.chip === 'Wash' && st.flush)) return R.toilet_bg + T(175, 150, 1.6, R.sink) + T(108, 230, 1, R.hand_soap)
+        + (st.wash ? [[160, 146, 6], [176, 140, 7], [192, 148, 5], [168, 156, 4]].map(([x, y, r]) => BUB(x, y, r)).join('') : '');
+      if (st.up) return R.toilet_bg + T(210, 176, 1.5, st.flush ? R.toilet_flush : R.toilet_down) + T(210, 238, 1, R.stool) + T(110, 178, 1.35, R.child);
+      if (st.sat) return R.toilet_bg + T(175, 176, 1.5, R.toilet_up) + T(175, 232, 1.1, R.stool) + T(175, 140, 1.3, R.child_sit) + (st.wiped ? R.mama : '');
+      if (st.wee) return R.toilet_bg + T(240, 176, 1.5, R.toilet_up) + T(176, 236, 1, R.stool) + T(172, 147, 1.35, R.child_down);
+      return R.toilet_bg + T(240, 176, 1.5, R.toilet_down) + T(240, 238, 1, R.stool) + T(110, 178, 1.35, st.down ? R.child_down : R.child) + (st.kind ? '' : bubble('I need to go!'));
     },
-    endText: () => 'Clean, dry, and dressed! Good night, baby!' });
+    endText: () => 'All done! Clean hands. Great job using the toilet!' });
 }
 // Airport
 function air() {
   const PACK = [['🧸', 'Teddy bear'], ['👕', 'T-shirt'], ['🪥', 'Toothbrush'], ['📚', 'Books'], ['🩴', 'Flip-flops']];
-  day({ id: 'air', title: 'Airport', color: '#F4F1EA', again: air,
+  day({ id: 'air', title: 'Airport', color: '#F4F1EA', again: air, back: places, backLabel: 'New place',
     steps: [
       { chip: 'Pack', q: s => s.bag && s.bag.length ? 'Pack one more thing.' : 'We are going on a trip! What shall we pack?', times: 2, choices: () => PACK.slice(0, 4), pick: (s, k, l) => ((s.bag = s.bag || []).push(k), `In goes the ${l.toLowerCase()}!`) },
       { chip: 'Ticket', q: 'Show your ticket, please.', answer: () => 'ticket', choices: () => shuffle([['ticket', 'Ticket'], ['🍌', 'Banana'], ['🧦', 'Socks'], ['🎈', 'Balloon']]), hint: () => 'We need the ticket.', pick: s => (s.ticket = 1, 'Here is my ticket! Thank you.') },
@@ -367,12 +711,12 @@ function air() {
     endText: () => 'We are flying! Have a good trip!' });
 }
 // Supermarket
-function shop() {
+function shop(back = farm) {
   const ITEMS = [['🍎', 'Apples'], ['🥛', 'Milk'], ['🍞', 'Bread'], ['🍌', 'Bananas'], ['🥕', 'Carrots'], ['🧀', 'Cheese'], ['🥚', 'Eggs'], ['🍊', 'Oranges']];
   const list = pickN(ITEMS, 3);
   const find = ([e, l], j) => ({ chip: e, q: `Find the ${l.toLowerCase()}.`, answer: () => e, hint: () => `We need the ${l.toLowerCase()}. Look at the list.`,
     choices: () => shuffle([[e, l], ...pickN(ITEMS.filter(x => x[0] !== e), 3)]), pick: s => ((s.got = s.got || []).push(e), `${l}, in the cart!`) });
-  day({ id: 'shop', title: 'Supermarket', color: '#FFF8EA', again: shop,
+  day({ id: 'shop', title: 'Supermarket', color: '#FFF8EA', again: () => shop(back), back, backLabel: back === farm ? 'Back to farm' : 'My Day',
     steps: [...list.map(find), { chip: 'Pay', q: 'Time to pay. Card or coins?', choices: () => [['card', 'Card'], ['coins', 'Coins']], pick: (s, k) => (s.paid = 1, k === 'card' ? 'Beep! Thank you!' : 'Clink, clink! Thank you!') }],
     scene: s => ART.shop_bg.svg
       + `<rect x="12" y="132" width="132" height="78" rx="12" fill="#fff" stroke="#E5DCCB" stroke-width="2"/><text x="78" y="150" font-size="14" font-weight="700" text-anchor="middle" fill="#3D3B4F">My list</text>`
@@ -381,32 +725,41 @@ function shop() {
       + (s.paid ? `<g class="popin">${emo('🛍️', 320, 120, 40)}</g>` : ''),
     endText: () => 'We got everything on the list! Good shopping!' });
 }
-// Places & parties: tap things to fill the place.
+// Places & parties: tap things to fill the place. Drawn items move a little once they arrive.
 const PLACES = [
-  { id: 'fire', name: 'Fire station', th: 'th_fire', bg: 'fire_bg', vb: '0 0 350 220', done: 'The fire station is ready!', items: [['🚒', 'fire truck', 115, 158, 70], ['🧑🏻‍🚒', 'firefighter', 235, 160, 58], ['🐕', 'fire dog', 300, 190, 40]] },
+  { id: 'fire', name: 'Fire station', th: 'th_fire', bg: 'fire_bg', fx: 'fire', vb: '0 0 350 220', done: 'The fire station is ready!', items: [['pl_firetruck', 'fire truck', 108, 156, 1.1], ['pl_firefighter', 'firefighter', 232, 158, .95], ['pl_firedog', 'fire dog', 300, 170, .8]] },
   { id: 'winter', name: 'Winter', th: 'th_winter', bg: 'winter_bg', vb: '0 0 350 420', done: 'Winter is ready!', items: [['polarbear', 'polar bear', 256, 300, 140, 96], ['snowman', 'snowman', 80, 352, 82, 104], ['sled', 'sled', 240, 382, 106, 54]] },
-  { id: 'lny', name: 'Lunar New Year', th: 'th_lny', bg: 'lny_bg', vb: '0 0 350 220', done: 'Happy Lunar New Year!', items: [['🦁', 'lion dance', 120, 150, 70], ['🧧', 'red packet', 230, 156, 50], ['🍊', 'mandarin oranges', 290, 186, 40]] },
-  { id: 'beach', name: 'Beach', th: 'th_beach', bg: 'beach_bg', vb: '0 0 350 220', done: 'The beach is ready! Splash!', items: [['⛱️', 'beach umbrella', 80, 150, 70], ['🪣', 'sand bucket', 190, 180, 48], ['🦀', 'crab', 290, 186, 44]] },
-  { id: 'sea', name: 'Under the sea', th: 'th_sea', bg: 'sea_bg', vb: '0 0 350 220', done: 'The sea is full of friends!', items: [['🐠', 'fish', 110, 80, 56], ['🐙', 'octopus', 240, 150, 60], ['🐢', 'sea turtle', 180, 50, 50]] },
-  { id: 'hall', name: 'Halloween', th: 'th_hall', bg: 'hall_bg', vb: '0 0 350 220', done: 'Happy Halloween!', items: [['🎃', 'pumpkin lantern', 110, 176, 56], ['🐈‍⬛', 'black cat', 200, 180, 48], ['🍬', 'candy', 300, 190, 36]] }];
+  { id: 'lny', name: 'Lunar New Year', th: 'th_lny', bg: 'lny_bg2', vb: '0 0 350 220', done: 'Happy Lunar New Year!', items: [['pl_liondance', 'lion dance', 112, 140, .95, 10, 6], ['pl_redpacket', 'red packet', 222, 156, .7], ['pl_mandarinoranges', 'mandarin oranges', 292, 174, .7]] },
+  { id: 'beach', name: 'Beach', th: 'th_beach', bg: 'beach_bg', fx: 'beach', vb: '0 0 350 220', done: 'The beach is ready! Splash!', items: [['pl_beachumbrella', 'beach umbrella', 80, 140, 1.1], ['pl_sandbucket', 'sand bucket', 190, 172, .75], ['pl_crab', 'crab', 285, 180, .7, 16, 5]] },
+  { id: 'sea', name: 'Under the sea', th: 'th_sea', bg: 'sea_bg', fx: 'sea', vb: '0 0 350 220', done: 'The sea is full of friends!', items: [['pl_fish', 'fish', 110, 84, .85, 30, 8], ['pl_octopus', 'octopus', 250, 140, .9], ['pl_seaturtle', 'sea turtle', 170, 46, .75, 40, 12]] },
+  { id: 'hall', name: 'Halloween', th: 'th_hall', bg: 'hall_bg', fx: 'hall', vb: '0 0 350 220', done: 'Happy Halloween!', items: [['pl_pumpkinlantern', 'pumpkin lantern', 96, 172, .85], ['pl_blackcat', 'black cat', 178, 174, .8], ['pl_skeleton', 'skeleton', 238, 160, .95], ['pl_candy', 'candy', 300, 186, .6]] },
+  { id: 'air', name: 'Airport', th: 'th_air', go: () => air() },
+  { id: 'xmas', name: 'Christmas', th: 'th_xmas', bg: 'xmas_bg', vb: '0 0 350 220', done: 'Merry Christmas!', items: [['pl_christmastree', 'Christmas tree', 186, 150, 1.25], ['pl_presents', 'presents', 112, 176, .8], ['pl_santa', 'Santa', 60, 156, .95], ['pl_reindeer', 'reindeer', 286, 158, .9, -8, 7]] }];
 function places() {
   const my = ++wf; hush();
-  const m = new Date().getMonth(), first = m === 9 ? 'hall' : (m <= 1 ? 'lny' : m === 11 || m === 0 ? 'winter' : null);
+  const m = new Date().getMonth(), first = m === 9 ? 'hall' : m === 11 ? 'xmas' : m <= 1 ? 'lny' : null;
   const list = first ? [PLACES.find(p => p.id === first), ...PLACES.filter(p => p.id !== first)] : PLACES;
-  screen(`${head('Places & parties')}<div class="w-tiles" style="grid-template-rows:repeat(3,minmax(0,1fr))">${list.map((p, i) => `<button class="w-tile" data-p="${p.id}" style="background:#fff;animation-delay:${i * 60}ms">${svgOf(p.th)}<span>${p.name}</span></button>`).join('')}</div>`);
+  screen(`${head('Places & parties')}<div class="w-tiles" style="grid-template-rows:repeat(4,minmax(0,1fr))">${list.map((p, i) => `<button class="w-tile" data-p="${p.id}" style="background:#fff;animation-delay:${i * 50}ms">${svgOf(p.th)}<span>${p.name}</span></button>`).join('')}</div>`);
   bindHome(myDay);
-  app().querySelectorAll('[data-p]').forEach(b => b.onclick = () => { hush(); place(PLACES.find(p => p.id === b.dataset.p)); });
+  app().querySelectorAll('[data-p]').forEach(b => b.onclick = () => { hush(); const P = PLACES.find(p => p.id === b.dataset.p); P.go ? P.go() : place(P); });
   talk('Places and parties! Pick a place.', my);
 }
 function place(P) {
   const my = ++wf; hush();
   const done = new Set();
-  const itemSvg = ([k, , x, y, w, h]) => isArt(k) ? T(x, y, Math.min(w / +ART[k].vb.split(' ')[2], (h || w) / +ART[k].vb.split(' ')[3]) * .95, `<g transform="translate(${-(+ART[k].vb.split(' ')[0]) - ART[k].vb.split(' ')[2] / 2} ${-(+ART[k].vb.split(' ')[1]) - ART[k].vb.split(' ')[3] / 2})">${ART[k].svg}</g>`) : emo(k, x, y, w);
+  const vbOf = k => ART[k].vb.split(' ').map(Number);
+  const itemSvg = ([k, , x, y, w, h]) => {
+    if (k.startsWith('pl_')) return T(x, y, w, ART[k].svg);
+    const [vx, vy, vw, vh] = vbOf(k);
+    return isArt(k) ? T(x, y, Math.min(w / vw, (h || w) / vh) * .95, `<g transform="translate(${-vx - vw / 2} ${-vy - vh / 2})">${ART[k].svg}</g>`) : emo(k, x, y, w);
+  };
+  const drawItem = it => { const [k, , , , , dx, dur] = it, body = itemSvg(it); return k.startsWith('pl_') && dx ? `<g><animateTransform attributeName="transform" type="translate" values="0 0;${dx} 0;0 0" dur="${dur}s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/>${body}</g>` : body; };
+  const ghostOf = ([k, , x, y, w, h]) => k.startsWith('pl_') ? ghostSpot(x, y - 6 * w, 100 * w, 96 * w) : ghostSpot(x, y, h ? w : w * 1.3, h || w * 1.3);
   screen(`${head(P.name)}<div class="w-say" id="wsay">Tap to add to the ${esc(P.name.toLowerCase())}.</div>
-    <svg class="w-scene" id="wscene" viewBox="${P.vb}" role="img" aria-label="${esc(P.name)}"></svg><div class="w-cards n3" id="wcards"></div>`);
+    <svg class="w-scene" id="wscene" viewBox="${P.vb}" role="img" aria-label="${esc(P.name)}"></svg><div class="w-cards ${P.items.length === 4 ? '' : 'n3'}" id="wcards"></div>`);
   bindHome(places);
   const draw = () => {
-    $('#wscene').innerHTML = ART[P.bg].svg + P.items.map(it => done.has(it[0]) ? `<g class="popin">${itemSvg(it)}</g>` : ghostSpot(it[2], it[3], (it[5] ? it[4] : it[4] * 1.3), (it[5] || it[4] * 1.3))).join('');
+    $('#wscene').innerHTML = ART[P.bg].svg + (P.fx && done.size === P.items.length ? PLACE_FX[P.fx] : '') + P.items.map(it => done.has(it[0]) ? `<g class="popin">${drawItem(it)}</g>` : ghostOf(it)).join('');
     $('#wcards').innerHTML = P.items.map(([k, l]) => `<button class="w-card${done.has(k) ? ' used' : ''}" data-k="${esc(k)}">${picOf(k)}<span>${esc(cap(l))}</span></button>`).join('');
     $('#wcards').querySelectorAll('.w-card').forEach(b => b.onclick = async () => {
       if (my !== wf) return; const it = P.items.find(x => x[0] === b.dataset.k); done.add(it[0]); L().chime(); draw();
@@ -441,7 +794,7 @@ const SETS = [
       ['M210 206 Q150 118 44 160 Q120 226 210 206Z', 'leaf'], ['M210 206 Q160 96 112 52 Q232 64 210 206Z', 'leaf'], ['M210 206 Q244 66 316 74 Q282 150 210 206Z', 'leaf'], ['M210 206 Q290 124 324 210 Q262 222 210 206Z', 'leaf'],
       ['M196 226 m-15 0 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0', 'coconut'], ['M226 230 m-15 0 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0', 'coconut']],
       spots: [[218, 450, -10], [270, 456, 12], [244, 400, 8], [70, 450, -14]] } },
-  { id: 'house', traceQ: L => `Help ${and(L)} walk home!`, traceDone: L => `${and(L)} are home!`,
+  { id: 'house', traceQ: L => `Help ${and(L)} climb to the top!`, traceDone: L => `${and(L)} are at the top of the tree!`,
     path: 'M50 480 C 140 450, 40 370, 150 350 S 290 300, 220 230 S 120 160, 230 110',
     top: '<path d="M200 110 L230 80 L260 110 V140 H200Z" fill="#F7941D" stroke="#111" stroke-width="2.5"/><rect x="222" y="118" width="16" height="22" fill="#9C6B3F" stroke="#111" stroke-width="2"/>',
     shape: { d: 'M95 220 H235 V360 H95Z', q: 'Draw a square window.', done: 'A square window!', fill: '#BFE6F7',
@@ -450,6 +803,20 @@ const SETS = [
       ['M70 230 L165 140 L260 230Z', 'roof'], ['M85 230 H245 V420 H85Z', 'walls'], ['M140 330 H190 V420 H140Z', 'door'], ['M100 260 H140 V300 H100Z', 'window'], ['M190 260 H230 V300 H190Z', 'window'],
       ['M210 150 V110 H235 V175Z', 'chimney'], ['M290 70 m-26 0 a26 26 0 1 0 52 0 a26 26 0 1 0 -52 0', 'sun'], ['M20 420 H310 V470 H20Z', 'grass']],
       spots: [[56, 360, 0], [282, 300, 0], [282, 380, 0], [56, 290, 0]] } }];
+// Tracing lines: a new one each time. The end is always a coconut tree; the letters climb into its leaves.
+const TRACE_LINES = [
+  'M70 470 C 30 400, 250 420, 250 340 S 90 300, 110 230 S 270 170, 250 80',                       // S bends up to the top
+  'M40 60 C 110 120, 170 200, 210 280 S 270 360, 272 392',                                          // top left to bottom right
+  'M40 450 C 130 450, 220 400, 210 320 C 200 250, 110 250, 120 320 C 130 380, 240 360, 260 260 S 250 130, 236 90', // with a loop
+  'M20 430 a40 70 0 0 1 80 0 a40 70 0 0 1 80 0 a40 70 0 0 1 80 0 Q 280 380, 280 250',            // big half loops in a row
+  'M30 110 a42 76 0 0 0 84 0 a42 76 0 0 0 84 0 a42 76 0 0 0 84 0 Q 300 210, 250 300 S 210 400, 250 410', // half loops hanging down
+  'M290 470 C 330 400, 60 430, 80 340 S 270 280, 240 200 S 80 140, 90 80'];                        // S bends, the other way
+const PALM = (x, y) => {
+  const h = Math.min(110, 492 - y), lean = x > 165 ? 26 : -26;
+  return `<path d="M${x - 9} ${y + 8} Q${x + lean} ${y + h * .5} ${x - lean - 10} ${y + h} H${x - lean + 12} Q${x + lean + 18} ${y + h * .5} ${x + 9} ${y + 8}Z" fill="#9C6B3F" stroke="#111" stroke-width="2.5"/>`
+    + [[-56, 6], [-40, -34], [6, -50], [48, -30], [58, 10]].map(([dx, dy]) => `<path d="M${x} ${y} Q${x + dx * .5} ${y + dy - 18} ${x + dx} ${y + dy} Q${x + dx * .55} ${y + dy * .4 - 2} ${x} ${y}Z" fill="#8CC63F" stroke="#111" stroke-width="2.5"/>`).join('')
+    + `<circle cx="${x - 8}" cy="${y + 10}" r="8" fill="#7A4A28" stroke="#111" stroke-width="2"/><circle cx="${x + 8}" cy="${y + 12}" r="8" fill="#7A4A28" stroke="#111" stroke-width="2"/>`;
+};
 const and = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1];
 const LC = ['#E83E8C', '#1B5FD8', '#F7941D', '#8CC63F', '#8E44C9'];
 const letterSay = ch => ({ a: 'ay', e: 'ee', i: 'eye', o: 'oh', u: 'you', y: 'why' }[ch] || ch);
@@ -495,12 +862,15 @@ async function drawRound(set, r) {
     const LTS = pickLetters(), Q = set.traceQ(LTS), QD = set.traceDone(LTS), T = LTS.length === 3 ? [.25, .55, .8] : [.2, .42, .64, .84];
     drawShell(set, 0, Q);
     const pad = $('#pad');
-    pad.innerHTML = `${set.top}<path d="${set.path}" stroke="#E9E2D4" stroke-width="44" fill="none" stroke-linecap="round"/><path id="tp" d="${set.path}" stroke="#111" stroke-width="3" stroke-dasharray="2 9" fill="none" stroke-linecap="round"/>
+    const lines = TRACE_LINES.filter(x => x !== store('ll-traceline')), path = lines[rnd(lines.length)]; store('ll-traceline', path);
+    pad.innerHTML = `<path d="${path}" stroke="#E9E2D4" stroke-width="44" fill="none" stroke-linecap="round"/><g id="palm"></g><path id="tp" d="${path}" stroke="#111" stroke-width="3" stroke-dasharray="2 9" fill="none" stroke-linecap="round"/>
       <polyline id="trail" fill="none" stroke="#1B5FD8" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><g id="lets"></g><circle id="startdot" r="14" fill="#8CC63F" stroke="#111" stroke-width="3"/><g id="cur" style="display:none;pointer-events:none">${PENCIL}</g>`;
     const tp = pad.querySelector('#tp'), len = tp.getTotalLength(), s0 = tp.getPointAtLength(0), top = tp.getPointAtLength(len);
+    pad.querySelector('#palm').innerHTML = PALM(top.x, top.y);
     pad.querySelector('#startdot').setAttribute('cx', s0.x); pad.querySelector('#startdot').setAttribute('cy', s0.y);
-    const stops = T.map(t => tp.getPointAtLength(t * len)), arrived = LTS.map(() => false);
-    const drawLets = () => pad.querySelector('#lets').innerHTML = LTS.map((ch, i) => arrived[i] ? LET(ch, top.x - 40 + i * 24, top.y + 30, LC[i], .7) : LET(ch, stops[i].x + (i % 2 ? 30 : -30), stops[i].y, LC[i])).join('');
+    // each letter sits beside the line (to the side of its direction), alternating sides
+    const stops = T.map((t, i) => { const a = tp.getPointAtLength(t * len), b2 = tp.getPointAtLength(Math.min(len, t * len + 4)), dx = b2.x - a.x, dy = b2.y - a.y, m = Math.hypot(dx, dy) || 1, sd = i % 2 ? 32 : -32; return { x: a.x - dy / m * sd, y: a.y + dx / m * sd }; }), arrived = LTS.map(() => false);
+    const drawLets = () => pad.querySelector('#lets').innerHTML = LTS.map((ch, i) => arrived[i] ? LET(ch, top.x - 36 + i * 24, top.y - 22, LC[i], .7) : LET(ch, stops[i].x, stops[i].y, LC[i])).join('');
     drawLets();
     tracer(pad, tp, {
       onProgress: (k, pts) => LTS.forEach((ch, i) => { const idx = Math.floor(T[i] * (pts.length - 1)); if (!arrived[i] && pts.slice(0, idx + 1).filter(q => q[2]).length > idx * .7) { arrived[i] = true; drawLets(); L().chime(); hush(); say(letterSay(ch)); } }),
@@ -518,21 +888,41 @@ async function drawRound(set, r) {
     const C = set.color, LTS = pickLetters(); C.letters = LTS.map((ch, i) => [ch, ...C.spots[i]]); drawShell(set, 2, C.q);
     let col = COLORS[3];
     const pad = $('#pad');
-    pad.innerHTML = C.regions.map(([d], i) => `<path data-r="${i}" d="${d}" fill="#fff" stroke="#111" stroke-width="4" stroke-linejoin="round"/>`).join('')
+    pad.innerHTML = '<defs>' + C.regions.map(([d], i) => `<clipPath id="cr${i}"><path d="${d}"/></clipPath>`).join('') + '</defs>'
+      + C.regions.map(([d], i) => `<g data-r="${i}"><path class="rf" d="${d}" fill="#fff"/><g class="rs" clip-path="url(#cr${i})"></g><path d="${d}" fill="none" stroke="#111" stroke-width="4" stroke-linejoin="round" pointer-events="none"/></g>`).join('')
       + C.letters.map(([ch, x, y, rot], i) => `<g data-l="${i}">${LET(ch, x, y, '#fff', 1.3, rot)}</g>`).join('') + `<g id="cur" style="display:none;pointer-events:none">${CRAYON(col)}</g>`;
     $('#wfoot').innerHTML = `<div class="pal">${COLORS.map(c => `<button data-c="${c}" style="background:${c}" class="${c === col ? 'on' : ''}" aria-label="color"></button>`).join('')}</div>`;
     $('#wfoot').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { col = b.dataset.c; $('#wfoot').querySelectorAll('[data-c]').forEach(x => x.classList.toggle('on', x === b)); pad.querySelector('#cur').innerHTML = CRAYON(col); });
-    const filled = new Set(); let finished = false;
-    pad.onpointerdown = async e => {
-      const t = e.target.closest('[data-r],[data-l]'); const pt = pad.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(pad.getScreenCTM().inverse());
-      const c = pad.querySelector('#cur'); c.style.display = ''; c.setAttribute('transform', `translate(${p.x} ${p.y})`);
-      if (!t || finished) return;
-      if (t.dataset.r !== undefined) t.setAttribute('fill', col); else t.querySelector('text').setAttribute('fill', col);
-      filled.add(t.dataset.r !== undefined ? 'r' + t.dataset.r : 'l' + t.dataset.l); tone();
-      if (filled.size >= C.regions.length + C.letters.length) { finished = true; L().fanfare(); setSay(C.done); hush(); await say(C.done); if (my === wf) drawEnd(set); }
+    // Tap a shape to fill it, or scribble: the crayon only colors inside the shape you started in.
+    const filled = new Set(); let finished = false, stroke = null;
+    const toP = e => { const pt = pad.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(pad.getScreenCTM().inverse()); };
+    const mark = async key => {
+      if (filled.has(key)) return; filled.add(key); tone();
+      if (!finished && filled.size >= C.regions.length + C.letters.length) { finished = true; L().fanfare(); setSay(C.done); hush(); await say(C.done); if (my === wf) drawEnd(set); }
+    };
+    pad.onpointerdown = e => {
+      const p = toP(e), c = pad.querySelector('#cur'); c.style.display = ''; c.setAttribute('transform', `translate(${p.x} ${p.y})`);
+      const t = e.target.closest('[data-r],[data-l]'); if (!t || finished) return;
+      try { pad.setPointerCapture(e.pointerId); } catch (err) {}
+      if (t.dataset.l !== undefined) { t.querySelector('text').setAttribute('fill', col); mark('l' + t.dataset.l); return; }
+      const pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+      pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', col); pl.setAttribute('stroke-width', '18'); pl.setAttribute('stroke-linecap', 'round'); pl.setAttribute('stroke-linejoin', 'round');
+      pl.setAttribute('points', `${p.x.toFixed(1)},${p.y.toFixed(1)}`); t.querySelector('.rs').appendChild(pl);
+      stroke = { t, pl, pts: [[p.x, p.y]], len: 0 };
+    };
+    pad.onpointermove = e => {
+      const p = toP(e); pad.querySelector('#cur').setAttribute('transform', `translate(${p.x} ${p.y})`);
+      if (!stroke) return; const [lx, ly] = stroke.pts[stroke.pts.length - 1], d = Math.hypot(p.x - lx, p.y - ly); if (d < 3) return;
+      stroke.pts.push([p.x, p.y]); stroke.len += d; stroke.pl.setAttribute('points', stroke.pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' '));
+      const r = stroke.t, tot = (r.dataset.ink = (+r.dataset.ink || 0) + d);
+      if (tot > 160) mark('r' + r.dataset.r);   // enough scribbling counts as colored in
+    };
+    pad.onpointerup = pad.onpointercancel = () => {
+      if (stroke && stroke.len < 10) { stroke.t.querySelector('.rf').setAttribute('fill', col); mark('r' + stroke.t.dataset.r); }  // a tap fills the whole shape
+      stroke = null;
     };
     const tone = () => { try { L().chime(); } catch (e) {} };
-    talk(C.q + ' Pick a color, then tap.', my);
+    talk(C.q + ' Pick a color. Tap a shape, or scribble!', my);
   }
 }
 function drawEnd(set) {
@@ -544,5 +934,5 @@ function drawEnd(set) {
   talk('Hooray! You drew it all!', my);
 }
 
-window.WORLDS = { home, farm, blocks, myDay, drawStart, places, cafe, ice, bath, air, shop, list: WORLDS };
+window.WORLDS = { home, farm, blocks, myDay, drawStart, places, cafe, ice, bath, toilet, teeth, air, shop, hive, park, kitchen, list: WORLDS };
 })();
