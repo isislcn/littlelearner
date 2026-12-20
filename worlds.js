@@ -45,7 +45,7 @@ const css = `
 .w-map{flex:1;overflow-y:auto;border-radius:26px;-webkit-overflow-scrolling:touch;min-height:0}
 .w-map svg{width:100%;display:block}
 .w-map .spot,.w-map #carrot,.w-map .built{cursor:pointer}
-.w-map .built.new{animation:pop 1s ease 3}
+
 .w-model{display:flex;align-items:center;gap:12px;background:#fff;border-radius:22px;padding:6px 14px;box-shadow:0 3px 0 rgba(61,59,79,.06)}
 .w-model svg{width:120px;height:84px;flex:none}.w-model small{display:block;color:var(--mute);font-size:15px;font-weight:600}.w-model b{font-size:21px}
 .w-board{width:100%;flex:1;min-height:0;display:block}
@@ -57,12 +57,13 @@ const css = `
 .glowo{animation:glo 1.1s ease-in-out infinite}
 .halo{animation:halo 3.6s ease-in-out infinite}
 .k-ctl{flex:none;display:flex;flex-direction:column;gap:6px;min-height:0}
-.k-ctl.k-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.k-ctl.k-grid .w-card .w-pic{height:clamp(40px,7dvh,64px)}
+.k-ctl.k-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.k-ctl.k-grid .w-card .w-pic{height:clamp(52px,9dvh,84px)}
 .k-ctl.k-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.k-ctl>.w-card{align-self:center;width:46%}
+.k-ctl:not(.k-grid):not(.k-two)>.w-card{align-self:center;width:46%}
 .k-hint{text-align:center;color:var(--mute);font-size:16px;font-weight:600}
 .w-prog{height:16px;border-radius:8px;background:#E5DCCB;overflow:hidden}.w-prog i{display:block;height:100%;width:0;background:#6FBF73;transition:width .2s}
-.knife{transition:transform .12s}.knife.chop{transform:translateY(26px)}
+.knife{transition:transform .15s}.knife.chop{transform:translateY(46px)}
+.flip{animation:flipit .5s ease}@keyframes flipit{50%{transform:translateY(-60px) scaleY(-1)}}
 .b-scene,#wk{touch-action:none}
 .w-map [id^=h_]{cursor:pointer}
 .w-num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:12px;background:#fff;font-size:15px;vertical-align:2px}
@@ -151,7 +152,7 @@ function farm(justBuilt) {
 // Train and race tracks come in styles, from 5 parts up to 8: each build picks the next style.
 function build(id) {
   const B = TRACKS[id] || BUILDS[id];
-  let pieces = B.pieces, vb = '0 0 330 260', nextStyle = null;
+  let pieces = id === 'castle' ? CASTLE_PIECES : B.pieces, vb = '0 0 330 260', nextStyle = null;
   if (TRACKS[id]) {
     const st = store('ll-tracks') || {}, i = ((st[id] ?? -1) + 1) % B.styles.length;
     pieces = B.styles[i].pieces; vb = '0 0 330 160'; nextStyle = () => { const s2 = store('ll-tracks') || {}; s2[id] = i; store('ll-tracks', s2); };
@@ -199,78 +200,122 @@ function park(round = 0) {
       finish({ title: 'Gas station', msg: 'Everyone is parked in a line! Beep beep!', art: bg + pieces.map(x => x.svg).join(''), vb: `0 0 350 ${H}`, again: () => park() });
     } });
 }
-/* Pumpkin kitchen: see a dish, find the ingredients, chop, cook (stir, or the oven), then serve in a bowl or on a plate. */
+/* Pumpkin kitchen: see a dish, find the ingredients, then each dish's own steps (chop with the knife, add to a bowl, pour into the muffin tin,
+   stir the pot, flip the pancake, bake in the oven), then serve in a bowl or on a plate. */
 const KCHOP = { carrot: '#F2852A', potato: '#E8CFA0', tomato: '#E8434E', onion: '#F3E3C8', broccoli: '#3E8F3A', mushroom: '#E9D8C0', cheese: '#FFD45C', lettuce: '#9AD66A', cucumber: '#9AD66A', bokchoy: '#C9EAB4' };
+const KBIT = k => KCHOP[k] || ({ egg: '#FFD45C', peas: '#8CD06A', berries: '#3E4A9A', rice: '#F4EBD0', noodles: '#F2D27A', pasta: '#F2D27A', flour: '#FFFFFF', corn: '#F7C948' })[k] || '#F2C94C';
+const KFLOW = { soup: ['find', 'chop', 'pot', 'serve'], pasta: ['find', 'chop', 'pot', 'serve'], pizza: ['find', 'chop', 'oven', 'serve'], salad: ['find', 'chop', 'bowl'],
+  muffins: ['find', 'bowl', 'tin', 'oven', 'serve'], friedrice: ['find', 'pan', 'stir', 'serve'], pancakes: ['find', 'bowl', 'flip', 'serve'], noodlesoup: ['find', 'chop', 'pot', 'serve'],
+  potato: ['find', 'oven', 'serve'], corn: ['find', 'pot', 'serve'] };
 const kname = k => KITCHEN.nice[k] || k;
+const KNIFE = '<g><rect x="34" y="-7" width="46" height="14" rx="6" fill="#4A2C1A"/><circle cx="46" cy="0" r="2" fill="#C9D0D8"/><circle cx="68" cy="0" r="2" fill="#C9D0D8"/>'
+  + '<path d="M34 -8 H-60 Q-74 -8 -78 4 H34Z" fill="#DDE3E9" stroke="#8D98A3" stroke-width="1.5"/><path d="M-70 1 H30" stroke="#fff" stroke-width="2" opacity=".8"/></g>';
+let KBB = null;  // each ingredient's real centre, so it sits in the middle of its card and slot
+function kbb() {
+  if (KBB) return KBB; KBB = {};
+  const m = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); m.setAttribute('style', 'position:absolute;left:-999px;width:10px;height:10px'); document.body.appendChild(m);
+  Object.keys(KITCHEN.ing).forEach(k => { m.innerHTML = `<g>${KITCHEN.ing[k]}</g>`; const b = m.firstChild.getBBox(); KBB[k] = [b.x + b.width / 2, b.y + b.height / 2, Math.max(b.width, b.height)]; });
+  m.remove(); return KBB;
+}
+const ING = (k, x, y, size) => { const [cx, cy, w] = kbb()[k], s = size / w; return `<g transform="translate(${(x - cx * s).toFixed(1)} ${(y - cy * s).toFixed(1)}) scale(${s.toFixed(3)})">${KITCHEN.ing[k]}</g>`; };
+const ingPic = k => { const [cx, cy, w] = kbb()[k], h = w * .58; return `<svg class="w-pic" viewBox="${cx - h} ${cy - h} ${2 * h} ${2 * h}">${KITCHEN.ing[k]}</svg>`; };
 function kitchen(pick) {
   const my = ++wf; hush();
   const K = KITCHEN, D = K.dishes.find(d => d.k === pick) || K.dishes[rnd(K.dishes.length)];
-  const method = /oven/.test(D.how) ? 'oven' : /pan/.test(D.how) ? 'pan' : /pot/.test(D.how) ? 'pot' : 'mix';
-  const inBowl = /bowl/.test(D.how);
-  const chop = D.ing.filter(k => KCHOP[k] || k === 'egg');
-  const steps = ['find', ...(chop.length ? ['chop'] : []), method === 'oven' ? 'oven' : 'stir', 'serve'];
-  let si = 0, got = [];
+  const flow = [...(KFLOW[D.k] || ['find', 'pot', 'serve']), 'end'], inBowl = /bowl/.test(D.how) || D.k === 'salad';
+  const chop = D.ing.filter(k => KCHOP[k]);
+  let si = 0, got = [], lead = '', moving = false;
   screen(`<header class="w-head"><button class="ib" id="whome" aria-label="Home">🏠</button><div class="w-dots" id="wdots"></div><button class="w-rt" id="wback">Farm</button></header>
     <div class="w-model"><svg viewBox="-40 -30 80 60" aria-hidden="true">${K.dish[D.k]}</svg><div><small>Let's cook:</small><b>${esc(D.name)}</b></div></div>
     <div class="w-say" id="wsay"></div><svg class="w-board" id="wk" viewBox="0 0 350 330" role="img" aria-label="Kitchen"></svg><div class="k-ctl" id="wctl"></div>`);
   bindHome(); $('#wback').onclick = () => { hush(); farm(); };
   const sc = $('#wk'), ctl = $('#wctl');
-  const dots = () => $('#wdots').innerHTML = steps.map((x, j) => `<i class="${j < si ? 'on' : j === si ? 'now' : ''}"></i>`).join('');
-  const ask = t => { setSay(t); talk(t, my); };
-  let moving = false;  // one step forward at a time, even with fast taps
-  const next = async words => { if (moving) return; moving = true; L().chime(); if (words) { setSay(words); hush(); await say(words); } if (my !== wf) return; await sleep(300); si++; moving = false; run(); };
+  const dots = () => $('#wdots').innerHTML = flow.slice(0, -1).map((x, j) => `<i class="${j < si ? 'on' : j === si ? 'now' : ''}"></i>`).join('');
+  // the "well done" words and the next question are said together, so there is no long pause between steps
+  const ask = t => { setSay(t); talk(lead ? `${lead} ${t}` : t, my); lead = ''; };
+  const next = async words => { if (moving) return; moving = true; L().chime(); if (words) { setSay(words); lead = words; } await sleep(words ? 700 : 250); if (my !== wf) return; si++; moving = false; sc.onclick = sc.onpointerdown = sc.onpointermove = sc.onpointerup = null; run(); };
   const pt = e => { const m = sc.getScreenCTM().inverse(), q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [q.x, q.y]; };
-  const run = () => { if (my !== wf) return; dots(); ({ find, chop: chopStep, stir, oven, serve })[steps[si]](); };
+  const run = () => { if (my !== wf) return; dots(); ({ find, chop: chopStep, bowl: () => addTo('bowl'), pan: () => addTo('pan'), tin, pot: () => stir('pot'), stir: () => stir('pan'), flip, oven, serve, end: done })[flow[si]](); };
+  const vessel = (kind, items) => {
+    const bits = items.map((k, j) => k === 'egg' ? `<g class="popin"><ellipse cx="${150 + j * 24}" cy="${kind === 'pan' ? 150 : 172}" rx="18" ry="10" fill="#fff"/><circle cx="${150 + j * 24}" cy="${kind === 'pan' ? 149 : 171}" r="7" fill="#FFC93C"/></g>`
+      : `<g class="popin">${Array.from({ length: 6 }, (_, r) => { const a = j * 1.7 + r * 1.05, x = 175 + Math.cos(a) * (18 + r * 7), y = (kind === 'pan' ? 150 : 172) + Math.sin(a) * 7; return k === 'flour' ? `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="9" ry="5" fill="#fff" stroke="#E4DCCB"/>` : `<rect x="${(x - 5).toFixed(0)}" y="${(y - 3).toFixed(0)}" width="10" height="7" rx="${k === 'berries' || k === 'peas' ? 4 : 2}" fill="${KBIT(k)}" stroke="#0002"/>`; }).join('')}</g>`).join('');
+    if (kind === 'pan') return K.bg + K.stove + K.pan + bits;
+    return K.bg + '<rect y="250" width="350" height="80" fill="#C98D5C"/>' + T(175, 186, 3.2, '<path d="M-30 -2 H30 Q28 22 0 24 Q-28 22 -30 -2Z" fill="#fff" stroke="#9AA6B2"/><path d="M-12 24 h24" stroke="#9AA6B2" stroke-width="3"/>') + '<ellipse cx="175" cy="180" rx="96" ry="16" fill="#F2F4F7" stroke="#9AA6B2" stroke-width="2"/>' + bits;
+  };
   function find() {
-    const need = D.ing.find(k => !got.includes(k));
-    if (!need) return next(D.ing.length > 1 ? 'We have everything!' : '');
-    const xs = D.ing.map((_, j) => 175 + (j - (D.ing.length - 1) / 2) * 84);
-    sc.innerHTML = K.bg + `<text x="175" y="40" font-size="17" font-weight="700" text-anchor="middle" fill="#6E6A80">You need:</text>`
-      + D.ing.map((k, j) => `<rect x="${xs[j] - 34}" y="56" width="68" height="68" rx="16" fill="#fff" stroke="${k === need ? '#F2C14E' : '#C9A06A'}" stroke-width="${k === need ? 4 : 2}" stroke-dasharray="${got.includes(k) ? 0 : '7 6'}"${k === need ? ' class="glowo"' : ''}/>`
-        + `<g opacity="${got.includes(k) ? 1 : .25}" ${got.includes(k) ? 'class="popin"' : ''}>${T(xs[j], 90, 1.2, K.ing[k])}</g>`).join('')
-      + '<rect x="60" y="210" width="230" height="64" rx="14" fill="#D9A066" stroke="#9C6A3A" stroke-width="2"/><path d="M80 210 Q175 140 270 210" stroke="#9C6A3A" stroke-width="6" fill="none"/>'
-      + got.map((k, j) => T(110 + j * 64, 206, 1, K.ing[k])).join('');
+    const need = D.ing.find(k => !got.includes(k)), n = D.ing.length, xs = D.ing.map((_, j) => 175 + (j - (n - 1) / 2) * 92);
+    sc.innerHTML = K.bg + `<text x="175" y="36" font-size="18" font-weight="700" text-anchor="middle" fill="#6E6A80">You need:</text>`
+      + D.ing.map((k, j) => `<rect x="${xs[j] - 40}" y="50" width="80" height="80" rx="18" fill="#fff" stroke="${k === need ? '#F2C14E' : got.includes(k) ? '#6FBF73' : '#C9A06A'}" stroke-width="${k === need || got.includes(k) ? 4 : 2}" stroke-dasharray="${got.includes(k) ? 0 : '7 6'}"${k === need ? ' class="glowo"' : ''}/>`
+        + `<g opacity="${got.includes(k) ? 1 : .3}" ${got.includes(k) ? 'class="popin"' : ''}>${ING(k, xs[j], 90, 60)}</g>`).join('')
+      + '<path d="M70 214 H280 L262 290 Q260 298 250 298 H100 Q90 298 88 290Z" fill="#D9A066" stroke="#9C6A3A" stroke-width="2"/>' + Array.from({ length: 9 }, (_, q) => `<path d="M${94 + q * 20} 218 L${100 + q * 18} 294" stroke="#B07A4A" stroke-width="2"/>`).join('')
+      + '<path d="M100 214 Q175 140 250 214" stroke="#9C6A3A" stroke-width="7" fill="none"/>' + got.map((k, j) => `<g class="popin">${ING(k, 175 + (j - (got.length - 1) / 2) * 56, 206, 52)}</g>`).join('');
+    if (!need) return next(n > 1 ? 'We have everything!' : 'Got it!');
     if (!ctl.dataset.on) {
-      const extra = pickN(Object.keys(K.ing).filter(k => !D.ing.includes(k)), 6 - D.ing.length);
+      const extra = pickN(Object.keys(K.ing).filter(k => !D.ing.includes(k)), 6 - n);
       ctl.dataset.on = 1; ctl.className = 'k-ctl k-grid';
-      ctl.innerHTML = shuffle([...D.ing, ...extra]).map(k => `<button class="w-card" data-k="${k}"><svg class="w-pic" viewBox="-28 -28 56 56">${K.ing[k]}</svg><span>${esc(kname(k))}</span></button>`).join('');
+      ctl.innerHTML = shuffle([...D.ing, ...extra]).map(k => `<button class="w-card" data-k="${k}">${ingPic(k)}<span>${esc(kname(k))}</span></button>`).join('');
       ctl.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
         const want = D.ing.find(k => !got.includes(k)); if (!want || my !== wf) return;
-        if (b.dataset.k === want) { got.push(want); b.classList.add('used'); L().chime(); hush(); say(`The ${kname(want)}!`); find(); }
+        if (b.dataset.k === want) { got.push(want); b.classList.add('used'); L().chime(); lead = `The ${kname(want)}!`; find(); }
         else { L().boop(); if (L().S.errorless) ctl.querySelectorAll('[data-k]').forEach(x => x.dataset.k === want ? x.classList.add('glow') : x.classList.add('faded')); else { b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong'); } talk(`That is the ${kname(b.dataset.k)}. Find the ${kname(want)}.`, my); }
       });
     }
     ask(got.length ? `Now find the ${kname(need)}.` : `Let's make ${D.name.toLowerCase()}! Find the ${kname(need)}.`);
   }
   function chopStep() {
-    let j = 0, cuts = 0, wait = false; ctl.dataset.on = ''; ctl.className = 'k-ctl'; ctl.innerHTML = '<p class="k-hint">Tap the board to chop!</p>';
+    let j = 0, cuts = 0, busy = false; ctl.dataset.on = ''; ctl.className = 'k-ctl'; ctl.innerHTML = '<p class="k-hint">Tap the knife to chop!</p>';
     const draw = () => {
-      const k = chop[j], egg = k === 'egg', c = KCHOP[k];
-      sc.innerHTML = K.bg + K.board + (egg && cuts ? '<ellipse cx="175" cy="168" rx="40" ry="26" fill="#fff" stroke="#E4DCCB"/><circle cx="175" cy="166" r="14" fill="#FFC93C"/>' : T(175, 165, 2.2 * (1 - cuts * .16), egg ? K.ing.egg : K.ing[k]))
-        + (egg ? '' : Array.from({ length: cuts * 2 }, (_, q) => `<ellipse cx="${236 + (q % 3) * 20}" cy="${188 - Math.floor(q / 3) * 14}" rx="9" ry="6" fill="${c}" stroke="#0002"/>`).join(''))
-        + `<g id="knife" class="${egg ? '' : 'knife'}">${egg ? '' : K.knife}</g>`;
+      const k = chop[j];
+      sc.innerHTML = K.bg + K.board + ING(k, 150, 168, 120 * (1 - cuts * .2))
+        + Array.from({ length: cuts * 2 }, (_, q) => `<ellipse cx="${236 + (q % 3) * 22}" cy="${192 - Math.floor(q / 3) * 16}" rx="10" ry="7" fill="${KCHOP[k]}" stroke="#0003"/>`).join('')
+        + `<g id="knife" class="knife" style="cursor:pointer"><rect x="60" y="40" width="240" height="80" fill="transparent"/><g transform="translate(170 86)">${KNIFE}</g></g>`;
+      $('#knife').onclick = chopIt;
     };
-    const say1 = () => ask(chop[j] === 'egg' ? 'Crack the egg! Tap the board.' : `Chop the ${kname(chop[j])}! Tap, tap, tap.`);
-    draw(); say1();
-    sc.onclick = async () => {
-      if (my !== wf || j >= chop.length || wait) return;
-      const egg = chop[j] === 'egg'; cuts++; L().boop(); draw();
-      const kn = $('#knife'); kn && kn.classList.add('chop');
-      if (cuts >= (egg ? 1 : 3)) {
-        const w = egg ? 'Crack! Yellow yolk!' : `Chop, chop, chop! The ${kname(chop[j])} is ready.`;
-        j++; cuts = 0; wait = true; setSay(w); hush(); await say(w); wait = false; if (my !== wf) return;
-        if (j < chop.length) { draw(); say1(); } else { sc.onclick = null; next(''); }
+    const chopIt = async () => {
+      if (my !== wf || busy || j >= chop.length) return;
+      busy = true; const kn = $('#knife'); kn.classList.add('chop'); L().boop(); await sleep(170); if (my !== wf) return;
+      cuts++; draw(); busy = false;
+      if (cuts >= 3) {
+        j++; cuts = 0; busy = true; L().chime();
+        if (j < chop.length) { lead = 'Chop, chop, chop!'; await sleep(450); busy = false; draw(); ask(`Now chop the ${kname(chop[j])}.`); }
+        else next('Chop, chop, chop! All chopped.');
       }
     };
+    draw(); ask(`Tap the knife to chop the ${kname(chop[0])}.`);
   }
-  function stir() {
-    ctl.className = 'k-ctl'; ctl.innerHTML = '<div class="w-prog"><i id="kprog"></i></div><p class="k-hint">Move your finger round and round.</p>';
-    const [cx, cy, rx, ry] = method === 'pan' ? [175, 150, 48, 9] : method === 'mix' ? [175, 150, 52, 9] : [175, 121, 44, 8];
-    const bits = D.ing.map((k, q) => Array.from({ length: 3 }, (_, r) => { const a = q * 2.1 + r * 2; return `<rect x="${cx + Math.cos(a) * rx * .7 - 5}" y="${cy + Math.sin(a) * ry * .7 - 3}" width="10" height="6" rx="2" fill="${KCHOP[k] || (k === 'egg' ? '#FFD45C' : k === 'peas' ? '#8CD06A' : k === 'berries' ? '#4A5DB8' : k === 'rice' || k === 'noodles' || k === 'pasta' || k === 'flour' ? '#F4E3B0' : '#F2C94C')}"/>`; }).join('')).join('');
-    const vessel = method === 'pot' ? K.stove + K.pot : method === 'pan' ? K.stove.replace(/<ellipse cx="175" cy="210"/, '<ellipse cx="175" cy="210" opacity="0"') + K.pan : T(175, 160, 3, K.empty_bowl);
-    const steam = method === 'mix' ? '' : [140, 210].map(x => `<path d="M${x} ${cy - 28} q-8 -12 0 -24 q8 -12 0 -24" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>`).join('');
-    sc.innerHTML = K.bg + vessel + `<g id="kbits">${bits}</g><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 6" class="glowo"/>${steam}<g id="kspoon" transform="translate(${cx + rx} ${cy})">${K.spoon}</g>`;
-    ask(method === 'mix' ? 'Mix it up! Stir round and round.' : 'Stir, stir, stir! Round and round.');
+  function addTo(kind) {
+    const list = D.ing.slice(), added = [];
+    ctl.dataset.on = ''; ctl.className = 'k-ctl k-grid';
+    const draw = () => sc.innerHTML = vessel(kind, added);
+    ctl.innerHTML = list.map(k => `<button class="w-card glow" data-k="${k}">${ingPic(k)}<span>${k === 'egg' ? 'Crack egg' : esc(cap(kname(k)))}</span></button>`).join('');
+    ctl.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+      if (my !== wf || b.classList.contains('used')) return; const k = b.dataset.k;
+      b.classList.add('used'); added.push(k); draw(); L().boop();
+      if (added.length === list.length) next(kind === 'pan' ? 'Sizzle! All in the pan.' : D.k === 'salad' ? 'All in the bowl!' : 'All in the bowl! Mix, mix.');
+      else talk(k === 'egg' ? 'Crack! In goes the egg.' : `In go the ${kname(k)}!`, my);
+    });
+    draw(); ask(kind === 'pan' ? 'Tap each one to put it in the pan.' : `Tap each one to put it in the bowl.${list.includes('egg') ? ' Crack the egg!' : ''}`);
+  }
+  function tin() {
+    let n = 0; ctl.className = 'k-ctl'; ctl.innerHTML = '<p class="k-hint">Tap the muffin tin to fill each cup.</p>';
+    const draw = () => sc.innerHTML = K.bg + '<rect y="250" width="350" height="80" fill="#C98D5C"/>'
+      + T(80, 96, 1.6, '<path d="M-30 -2 H30 Q28 22 0 24 Q-28 22 -30 -2Z" fill="#fff" stroke="#9AA6B2"/><ellipse cx="0" cy="-2" rx="29" ry="6" fill="#E9CFA0"/>' + [[-10, -3], [6, -2], [14, -4]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="#3E4A9A"/>`).join(''))
+      + '<rect x="40" y="170" width="270" height="74" rx="14" fill="#B8C2CC" stroke="#6B7480" stroke-width="2"/>'
+      + [0, 1, 2, 3].map(q => `<ellipse cx="${88 + q * 58}" cy="207" rx="24" ry="20" fill="#6B7480"/><ellipse cx="${88 + q * 58}" cy="207" rx="21" ry="17" fill="#fff" stroke="#B9CBE2"/>`
+        + (q < n ? `<g class="popin"><ellipse cx="${88 + q * 58}" cy="205" rx="18" ry="13" fill="#E9CFA0"/><circle cx="${82 + q * 58}" cy="203" r="2.4" fill="#3E4A9A"/><circle cx="${94 + q * 58}" cy="207" r="2.2" fill="#3E4A9A"/></g>` : '')).join('')
+      + `<rect x="30" y="160" width="290" height="96" fill="transparent" id="tinhit" style="cursor:pointer"/>`;
+    draw();
+    sc.onclick = () => { if (my !== wf || n >= 4) return; n++; L().boop(); draw(); if (n === 4) next('All four cups are full!'); };
+    ask('Pour the batter into the muffin tin. Tap to fill each cup.');
+  }
+  function stir(kind) {
+    ctl.dataset.on = ''; ctl.className = 'k-ctl'; ctl.innerHTML = '<div class="w-prog"><i id="kprog"></i></div><p class="k-hint">Move your finger round and round.</p>';
+    const [cx, cy, rx, ry] = kind === 'pan' ? [175, 150, 48, 9] : [175, 121, 44, 8];
+    const bits = D.ing.map((k, q) => Array.from({ length: 3 }, (_, r) => { const a = q * 2.1 + r * 2; return `<rect x="${(cx + Math.cos(a) * rx * .7 - 5).toFixed(0)}" y="${(cy + Math.sin(a) * ry * .7 - 3).toFixed(0)}" width="10" height="6" rx="2" fill="${KBIT(k)}"/>`; }).join('')).join('');
+    const base = kind === 'pot' ? K.stove + K.pot : K.stove + K.pan;
+    const steam = [140, 210].map(x => `<path d="M${x} ${cy - 28} q-8 -12 0 -24 q8 -12 0 -24" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>`).join('');
+    sc.innerHTML = K.bg + base + `<g id="kbits">${bits}</g><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 6" class="glowo"/>${steam}<g id="kspoon" transform="translate(${cx + rx} ${cy})">${K.spoon}</g>`;
+    ask(kind === 'pot' ? 'Into the pot! Stir, stir, stir.' : 'Stir it in the pan. Round and round!');
     let acc = 0, last = null, done = false;
     const move = e => {
       if (done || my !== wf) return; const [x, y] = pt(e), a = Math.atan2((y - cy) / ry, (x - cx) / rx);
@@ -278,36 +323,45 @@ function kitchen(pick) {
       $('#kbits').setAttribute('transform', `rotate(${(a * 20).toFixed(1)} ${cx} ${cy})`);
       if (last !== null) { let d = Math.abs(a - last); if (d > Math.PI) d = 2 * Math.PI - d; acc += d; }
       last = a; $('#kprog').style.width = Math.min(100, acc / (Math.PI * 6) * 100) + '%';
-      if (acc >= Math.PI * 6) { done = true; sc.onpointermove = null; next(method === 'mix' ? 'All mixed! Yum!' : 'It smells yummy! All cooked!'); }
+      if (acc >= Math.PI * 6) { done = true; next('It smells yummy! All cooked.'); }
     };
-    sc.onpointerdown = e => { last = null; sc.setPointerCapture(e.pointerId); move(e); };
+    sc.onpointerdown = e => { last = null; try { sc.setPointerCapture(e.pointerId); } catch (err) {} move(e); };
     sc.onpointermove = e => { if (e.buttons || e.pointerType === 'touch') move(e); };
     sc.onpointerup = () => { last = null; };
   }
+  function flip() {
+    let n = 0; ctl.className = 'k-ctl'; ctl.innerHTML = '<p class="k-hint">Tap the pan to flip.</p>';
+    const draw = () => sc.innerHTML = K.bg + K.stove + K.pan + `<g id="cake" class="${n ? 'flip' : ''}" style="transform-box:fill-box;transform-origin:center"><ellipse cx="175" cy="148" rx="44" ry="11" fill="${n ? '#D9913E' : '#F4DDA8'}" stroke="#9C5A1E"/>${n ? '' : '<circle cx="160" cy="146" r="2" fill="#3E4A9A"/><circle cx="186" cy="149" r="2" fill="#3E4A9A"/>'}</g>`;
+    draw(); ask('Cook the pancake. Tap to flip it!');
+    sc.onclick = () => { if (my !== wf || n >= 2) return; n++; L().boop(); draw(); if (n === 2) next('Flip, flip! Golden pancakes.'); else talk('Flip! One more time.', my); };
+  }
   function oven() {
     ctl.className = 'k-ctl'; ctl.innerHTML = '<div class="w-prog"><i id="kprog"></i></div><p class="k-hint">Tap the oven.</p>';
-    sc.innerHTML = K.bg + K.oven + `<g id="kwin" opacity=".5">${K.win}</g><g id="kin"></g>`;
-    ask(`Into the oven! Tap the oven.`);
+    const inside = D.k === 'muffins' ? '<rect x="110" y="160" width="130" height="30" rx="6" fill="#B8C2CC" stroke="#6B7480"/>' + [0, 1, 2, 3].map(q => `<path d="M${122 + q * 30} 162 q12 -22 24 0Z" fill="#D9A066" stroke="#8E5420"/>`).join('')
+      : T(175, 150, 1.3, K.dish[D.k]);
+    sc.innerHTML = K.bg + K.oven + `<g id="kwin" opacity=".5">${K.win}</g><g id="kin"></g><rect x="60" y="30" width="230" height="210" fill="transparent" style="cursor:pointer"/>`;
+    ask(D.k === 'muffins' ? 'Put the muffin tin in the oven. Tap the oven.' : 'Into the oven! Tap the oven.');
     sc.onclick = async () => {
-      sc.onclick = null; L().boop(); $('#kwin').setAttribute('opacity', 1); $('#kin').innerHTML = `<g class="popin">${T(175, 150, 1.3, K.dish[D.k])}</g>`;
-      setSay('Bake, bake… wait for the ding!'); hush(); say('Bake, bake. Wait for the ding!');
-      for (let t = 1; t <= 20; t++) { await sleep(200); if (my !== wf) return; $('#kprog').style.width = t * 5 + '%'; }
+      sc.onclick = null; L().boop(); $('#kwin').setAttribute('opacity', 1); $('#kin').innerHTML = `<g class="popin">${inside}</g>`;
+      setSay('Bake, bake… wait for the ding!'); talk('Bake, bake. Wait for the ding!', my);
+      for (let t = 1; t <= 15; t++) { await sleep(200); if (my !== wf) return; $('#kprog').style.width = t * 100 / 15 + '%'; }
       next('Ding! It is ready!');
     };
   }
   function serve() {
-    sc.onpointerdown = sc.onpointermove = sc.onpointerup = null;
     const table = K.bg + '<rect y="210" width="350" height="120" fill="#C98D5C"/><path d="M0 210 H350" stroke="#A8703E" stroke-width="4"/>';
     sc.innerHTML = table;
     const right = inBowl ? 'bowl' : 'plate';
     ctl.className = 'k-ctl k-two'; ctl.innerHTML = ['bowl', 'plate'].map(k => `<button class="w-card" data-k="${k}"><svg class="w-pic" viewBox="-40 -30 80 60">${K['empty_' + k]}</svg><span>${cap(k)}</span></button>`).join('');
-    ask(`Time to serve. A bowl, or a plate?`);
-    ctl.querySelectorAll('[data-k]').forEach(b => b.onclick = async () => {
+    ask('Time to serve. A bowl, or a plate?');
+    ctl.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
       if (b.dataset.k !== right) { L().boop(); b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong'); talk(`${D.name} goes ${inBowl ? 'in a bowl' : 'on a plate'}.`, my); return; }
-      L().chime(); sc.innerHTML = table + `<g class="popin">${T(175, 196, 2.6, K.dish[D.k])}</g>`;
-      const w = `${D.name}, ${inBowl ? 'in a bowl' : 'on a plate'}. Yum!`; setSay(w); hush(); await say(w); if (my !== wf) return; await sleep(400);
-      finish({ title: 'Pumpkin kitchen', msg: `You made ${D.name.toLowerCase()}! Yum, yum!`, art: table + T(175, 196, 2.6, K.dish[D.k]), vb: '0 0 350 330', again: () => kitchen() });
+      L().chime(); lead = `${D.name}, ${inBowl ? 'in a bowl' : 'on a plate'}!`; next('');
     });
+  }
+  function done() {
+    const table = K.bg + '<rect y="210" width="350" height="120" fill="#C98D5C"/><path d="M0 210 H350" stroke="#A8703E" stroke-width="4"/>';
+    finish({ title: 'Pumpkin kitchen', msg: `You made ${D.name.toLowerCase()}! Yum, yum!`, art: table + `<g class="popin">${T(175, 196, 2.6, K.dish[D.k])}</g>`, vb: '0 0 350 330', again: () => kitchen() });
   }
   run();
 }
@@ -403,14 +457,13 @@ function blocksDone(m, q, up) {
 /* =====================================================================
    MY DAY: days out, routines, and places to fill
    ===================================================================== */
-// In the order of a day: morning teeth, toilet, breakfast out, shopping, a trip, bath at night.
-const DAYS = [['teeth', 'Brush teeth', 'th_teeth', '#E0F2FA'], ['toilet', 'Toilet time', 't_flush', '#E2F3DA'], ['cafe', 'Café', 'th_cafe', '#FCE4D2'], ['ice', 'Ice cream', 'th_ice', '#FFE1E8'],
-  ['shop', 'Supermarket', 'th_shop', '#FFF0D6'], ['places', 'Places & parties', 'th_places', '#FFF1BF'], ['bath', 'Baby bath', 'th_bath', '#DCEBFF']];
+// In the order of a day: morning teeth, toilet, breakfast out, shopping, places and parties, bath at night.
+const DAYS = [['teeth', 'Brush teeth', 'th_teeth', '#E0F2FA'], ['toilet', 'Toilet time', 't_flush', '#E2F3DA'], ['cafe', 'Café', 'th_cafe', '#FCE4D2'],   ['shop', 'Supermarket', 'th_shop', '#FFF0D6'], ['places', 'Places & parties', 'th_places', '#FFF1BF'], ['bath', 'Baby bath', 'th_bath', '#DCEBFF']];
 function myDay() {
   const my = ++wf; hush();
-  screen(`${head('My Day')}<div class="w-tiles" style="grid-template-rows:repeat(4,minmax(0,1fr))">${DAYS.map(([id, n, a, c], i) => `<button class="w-tile" data-d="${id}" style="background:${c};animation-delay:${i * 60}ms">${svgOf(a)}<span><b class="w-num">${i + 1}</b> ${n}</span></button>`).join('')}</div>`);
+  screen(`${head('My Day')}<div class="w-tiles" style="grid-template-rows:repeat(3,minmax(0,1fr))">${DAYS.map(([id, n, a, c], i) => `<button class="w-tile" data-d="${id}" style="background:${c};animation-delay:${i * 60}ms">${svgOf(a)}<span><b class="w-num">${i + 1}</b> ${n}</span></button>`).join('')}</div>`);
   bindHome();
-  app().querySelectorAll('[data-d]').forEach(b => b.onclick = () => { hush(); ({ teeth, toilet, cafe, ice, shop: () => shop(myDay), places, bath })[b.dataset.d](); });
+  app().querySelectorAll('[data-d]').forEach(b => b.onclick = () => { hush(); ({ teeth, toilet, cafe, shop: () => shop(myDay), places, bath })[b.dataset.d](); });
   talk('My Day! Where shall we go?', my);
 }
 const BUB = (x, y, r) => `<g><circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".6" stroke="#BFE0F2" stroke-width="1.2"/><path d="M${x - r * .5} ${y - r * .3} a${r * .6} ${r * .6} 0 0 1 ${r * .5} ${-r * .4}" stroke="#fff" stroke-width="${Math.max(1.2, r * .18)}" fill="none" stroke-linecap="round"/></g>`;
@@ -420,7 +473,7 @@ const emo = (e, x, y, size) => `<text x="${x}" y="${y}" font-size="${size}" text
 /* A day of steps. Each step: chip, q, choices() -> [[key,label]], answer (optional), times (picks needed), pick(st,key) -> words to say. */
 function day({ id, title, color, vb = '0 0 350 220', steps, scene, endText, again, back = myDay, backLabel = 'My Day' }) {
   const my = ++wf; hush();
-  const st = { picks: [] }; let i = 0, n = 0, used = [];
+  const st = { picks: [] }; let i = 0, n = 0, used = [], lead = '';
   screen(`${head(title)}<div class="w-chips" id="wchips"></div><div class="w-say" id="wsay"></div>
     <svg class="w-scene" id="wscene" viewBox="${vb}" role="img" aria-label="${esc(title)}"></svg><div class="w-cards" id="wcards"></div>`, '', color);
   bindHome(back);
@@ -438,7 +491,7 @@ function day({ id, title, color, vb = '0 0 350 220', steps, scene, endText, agai
     const box = $('#wcards'); box.className = 'w-cards' + (ch.length === 1 ? ' n1' : ch.length === 3 ? ' n3' : '');
     box.innerHTML = ch.map(([k, l]) => `<button class="w-card" data-k="${esc(k)}">${picOf(k)}<span>${esc(l)}</span></button>`).join('');
     const q = typeof s.q === 'function' ? s.q(st) : s.q;
-    setSay(q); talk(q, my);
+    setSay(q); talk(lead ? `${lead} ${q}` : q, my); lead = '';
     box.querySelectorAll('.w-card').forEach(b => b.onclick = () => pick(s, b.dataset.k, b, ch));
   };
   const pick = async (s, k, btn, ch) => {
@@ -455,7 +508,7 @@ function day({ id, title, color, vb = '0 0 350 220', steps, scene, endText, agai
     L().chime();
     const words = s.pick(st, k, label);
     n++; if (s.times && n < s.times) used.push(k); else { i++; n = 0; used = []; }
-    draw(); setSay(words); hush(); await say(words); if (my !== wf) return; await sleep(350); if (my !== wf) return;
+    draw(); setSay(words); lead = words; await sleep(700); if (my !== wf) return;
     i < steps.length ? ask() : end();
   };
   const end = async () => {
@@ -463,7 +516,7 @@ function day({ id, title, color, vb = '0 0 350 220', steps, scene, endText, agai
     $('#wcards').className = 'w-btns'; $('#wcards').style.flex = 'none';
     $('#wcards').innerHTML = `<button id="wagain">Again</button><button class="main" id="wmore">${esc(backLabel)}</button>`;
     $('#wagain').onclick = () => { hush(); again(); }; $('#wmore').onclick = () => { hush(); back(); };
-    setSay(endText(st)); hush(); await say(endText(st));
+    setSay(endText(st)); hush(); await say(lead ? `${lead} ${endText(st)}` : endText(st)); lead = '';
   };
   ask();
 }
@@ -488,7 +541,7 @@ function cafe() {
 function ice() {
   const FL = [['scoop_strawberry', 'Strawberry'], ['scoop_chocolate', 'Chocolate'], ['scoop_vanilla', 'Vanilla'], ['scoop_mint', 'Mint']];
   const TP = [['topi_sprinkles', 'Sprinkles'], ['topi_cherry', 'Cherry'], ['topi_sauce', 'Chocolate sauce'], ['topi_wafer', 'Wafer']];
-  day({ id: 'ice', title: 'Ice cream', color: '#FFF6E9', again: ice,
+  day({ id: 'ice', title: 'Ice cream', color: '#FFF6E9', again: ice, back: places, backLabel: 'New place',
     steps: [
       { chip: 'Cone or cup', q: 'A cone, or a cup?', choices: () => [['cone', 'Cone'], ['cup', 'Cup']], pick: (s, k) => (s.base = k, `A ${k}!`) },
       { chip: 'Flavor', q: s => s.sc && s.sc.length ? 'Which flavor next?' : 'Which flavor?', times: 2, choices: () => FL, pick: (s, k, l) => ((s.sc = s.sc || []).push(k), `${l}!`) },
@@ -503,19 +556,27 @@ function ice() {
     endText: () => 'Here is your ice cream! Lick, lick. Yum!' });
 }
 /* Baby bath, hands-on: rub soap in circles, shampoo the hair, pour water, wrap the towel, rub lotion, then pajamas one piece at a time. */
+const SHOWER = '<g><path d="M30 -30 Q60 -40 64 -80" stroke="#9AA6B2" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M0 -14 L26 -36 L36 -26 L14 -2Z" fill="#DDE3E9" stroke="#6B7480" stroke-width="1.5"/>'
+  + '<ellipse cx="0" cy="0" rx="22" ry="9" transform="rotate(-40)" fill="#EEF2F5" stroke="#6B7480" stroke-width="1.5"/>' + [-10, -4, 2, 8].map((d, k) => `<circle cx="${d * .8}" cy="${d * .6}" r="1.4" fill="#7FA8D9"/>`).join('') + '</g>';
+const SPRAY = (x, y) => [-18, -9, 0, 9, 18].map((d, k) => `<path d="M${x + d * .6} ${y + 6} L${x + d * 1.6 - 10} ${y + 70}" stroke="#7FC8F0" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 8" opacity=".85"><animate attributeName="stroke-dashoffset" values="0;-28" dur=".5s" repeatCount="indefinite"/></path>`).join('');
+const TOWEL_WRAP = '<defs><linearGradient id="twr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6D8"/><stop offset="1" stop-color="#F2D98A"/></linearGradient></defs>'
+  + '<path d="M-27 -12 Q0 -18 27 -12 Q31 12 28 40 Q0 50 -28 40 Q-31 12 -27 -12Z" fill="url(#twr)" stroke="#C9A850" stroke-width="1.2"/>'
+  + '<path d="M-26 -8 Q0 4 26 30" stroke="#C9A850" stroke-width="1.4" fill="none"/><path d="M-27 -12 Q0 -6 27 -12" stroke="#E0C470" stroke-width="3" fill="none"/>'
+  + '<path d="M-28 34 Q0 44 28 34" stroke="#4F8FD9" stroke-width="3" fill="none"/><path d="M-28 30 Q0 40 28 30" stroke="#fff" stroke-width="2" fill="none"/>';
+ART.r_shower = { vb: '-45 -60 90 90', svg: T(-6, 0, 1, SHOWER) + SPRAY(-6, 6).replace(/<animate[^>]*\/>/g, '') };
 function bath() {
   const my = ++wf; hush();
   const R = ROUTINE;
   const STEPS = [
     { chip: 'Soap', tool: 'soap', kind: 'rub', zone: [175, 146, 52], q: 'Rub the soap on baby. Round and round!', words: 'Rub, rub, rub! Bubbles!' },
     { chip: 'Hair', tool: 'shampoo', kind: 'rub', zone: [175, 72, 40], q: "Now rub shampoo on baby's hair.", words: 'Scrub, scrub! Bubbly hair!' },
-    { chip: 'Rinse', tool: 'jug', kind: 'pour', q: 'Pour water to rinse. Touch and hold over baby.', words: 'Splash! All clean!' },
+    { chip: 'Rinse', tool: 'shower', kind: 'pour', q: 'Rinse with the shower. Touch and hold over baby.', words: 'Splash! All clean!' },
     { chip: 'Towel', tool: 'towel', kind: 'put', q: 'Time to dry. Wrap baby in the towel.', words: 'Pat, pat. Warm and dry!' },
     { chip: 'Lotion', tool: 'lotion', kind: 'rub', zone: [175, 150, 62], q: 'Rub lotion on baby. Soft and smooth!', words: 'Soft and shiny!' },
     { chip: 'PJ top', tool: 'pj_top', kind: 'put', q: 'Put on the pajama top.', words: 'Arms in, head through!' },
     { chip: 'PJ pants', tool: 'pj_bot', kind: 'put', q: 'Now the pajama pants.', words: 'Legs in! All dressed!' }];
-  const NAMES = { soap: 'Soap', shampoo: 'Shampoo', jug: 'Water', towel: 'Towel', lotion: 'Lotion', pj_top: 'PJ top', pj_bot: 'PJ pants' };
-  let i = 0, prog = 0, foam = [], hairFoam = [], shine = [], held = null, busy = false;
+  const NAMES = { soap: 'Soap', shampoo: 'Shampoo', shower: 'Shower', towel: 'Towel', lotion: 'Lotion', pj_top: 'PJ top', pj_bot: 'PJ pants' };
+  let i = 0, prog = 0, foam = [], hairFoam = [], shine = [], held = null, busy = false, lead = '';
   screen(`${head('Baby bath')}<div class="w-chips" id="wchips"></div><div class="w-say" id="wsay"></div>
     <svg class="w-scene b-scene" id="wscene" viewBox="0 0 350 300" role="img" aria-label="Baby bath"></svg><div class="k-ctl" id="wctl"></div>`, '', '#F5FAFC');
   bindHome(myDay);
@@ -529,12 +590,12 @@ function bath() {
     if (c <= 2) {
       const wet = c === 2 && prog >= 1;
       g = R.bath_bg + BABY(c === 2 ? 'baby_wet' : 'baby_bare') + (c < 2 || (c === 2 && prog < 1) ? foam.map(([x, y, r]) => BUB(x, y, r * (c === 2 ? 1 - prog : 1))).join('') + hairFoam.map(([x, y, r]) => BUB(x, y, r * (c === 2 ? 1 - prog : 1))).join('') : '') + R.tub_front;
-      if (c === 2 && held) g += T(held[0], held[1] - 40, 1, R.jug) + `<path d="M${held[0] - 14} ${held[1] - 46} Q${held[0] - 22} ${held[1] - 20} ${held[0] - 24} ${held[1] + 10}" stroke="#7FC8F0" stroke-width="7" fill="none" stroke-linecap="round" opacity=".85"/>`;
+      if (c === 2 && held) g += SPRAY(held[0], held[1] - 50) + T(held[0], held[1] - 50, 1, SHOWER);
     } else if (c === 3) {
-      g = R.bath_bg + R.mat + BABY('baby_wet', 132, 1.55) + (prog >= 1 ? `<g class="popin">${BABY('towel_wrap', 132, 1.55)}</g>` : ghost(BABY('towel_wrap', 132, 1.55)));
+      g = R.bath_bg + R.mat + BABY('baby_wet', 132, 1.55) + (prog >= 1 ? `<g class="popin">${T(175, 132, 1.55, TOWEL_WRAP)}</g>` : ghost(T(175, 132, 1.55, TOWEL_WRAP)));
     } else {
       const k = c >= 7 ? 'baby_dressed' : c === 6 ? (prog >= 1 ? 'baby_dressed' : 'baby_top') : c === 5 ? (prog >= 1 ? 'baby_top' : 'baby_diaper') : 'baby_diaper';
-      g = R.warm_bg + R.mat5 + BABY(k, 132, 1.55) + shine.map(([x, y]) => `<path d="M${x} ${y - 6} l2 4 l4 2 l-4 2 l-2 4 l-2 -4 l-4 -2 l4 -2Z" fill="#fff" stroke="#F2C94C" stroke-width=".8"/>`).join('');
+      g = R.warm_bg + R.mat5 + BABY(k, 132, 1.55) + (c === 4 || (c === 5 && prog < 1) ? shine : []).map(([x, y]) => `<path d="M${x} ${y - 6} l2 4 l4 2 l-4 2 l-2 4 l-2 -4 l-4 -2 l4 -2Z" fill="#fff" stroke="#F2C94C" stroke-width=".8"/>`).join('');
       if (c === 5 && prog < 1) g += ghost(BABY('pj_top', 132, 1.55));
       if (c === 6 && prog < 1) g += ghost(BABY('pj_bot', 132, 1.55));
     }
@@ -550,7 +611,7 @@ function bath() {
     ctl.className = 'k-ctl';
     ctl.innerHTML = `<button class="w-card glow" id="btool">${svgOf('r_' + st.tool, 'w-pic')}<span>${NAMES[st.tool]}</span></button>`
       + (st.kind === 'put' ? '<p class="k-hint">Tap it, or drag it onto baby.</p>' : `<div class="w-prog"><i id="bprog"></i></div><p class="k-hint">${st.kind === 'pour' ? 'Touch and hold over baby.' : 'Touch baby and rub in circles.'}</p>`);
-    setSay(st.q); talk(st.q, my);
+    setSay(st.q); talk(lead ? `${lead} ${st.q}` : st.q, my); lead = '';
     if (st.kind === 'put') {
       const put = () => { if (busy) return; busy = true; prog = 1; L().chime(); scene(); done(); };
       $('#btool').onclick = put;
@@ -558,11 +619,12 @@ function bath() {
     }
   };
   const done = async () => {
-    const st = STEPS[i]; held = null; scene(); setSay(st.words); hush(); await say(st.words); if (my !== wf) return; await sleep(350);
+    const st = STEPS[i]; held = null; scene(); setSay(st.words); lead = st.words; await sleep(800); if (my !== wf) return;
+    if (st.tool === 'lotion') shine = [[140, 150], [208, 146], [160, 196], [192, 200], [175, 118], [126, 176], [224, 172]];
     i++; if (i < STEPS.length) return ask();
     scene(); L().fanfare(); ctl.className = 'w-btns'; ctl.innerHTML = '<button id="wagain">Again</button><button class="main" id="wmore">My Day</button>';
     $('#wagain').onclick = () => { hush(); bath(); }; $('#wmore').onclick = () => { hush(); myDay(); };
-    const w = 'Clean, dry, and cozy! Good night, baby!'; setSay(w); hush(); say(w);
+    const w = 'Clean, dry, and cozy! Good night, baby!'; setSay(w); hush(); say(`${lead} ${w}`);
   };
   let lastP = null, pourT = null;
   sc.onpointerdown = e => {
@@ -620,9 +682,8 @@ function teeth() {
     { chip: 'Paste', kind: 'put', tool: 'tt_paste', name: 'Toothpaste', q: 'Put a little toothpaste on the brush.', words: 'A little blob, like a pea!' },
     { chip: 'Top', kind: 'rub', zone: [175, 168, 70, 16], tool: 'tt_brush', name: 'Toothbrush', q: 'Brush the top teeth. Little circles!', words: 'Brush, brush, brush! Top teeth clean!' },
     { chip: 'Bottom', kind: 'rub', zone: [175, 218, 54, 14], tool: 'tt_brush', name: 'Toothbrush', q: 'Now the bottom teeth. Round and round!', words: 'Bottom teeth clean!' },
-    { chip: 'Spit', kind: 'put', tool: 'tt_spit', name: 'Spit', q: 'Spit out the toothpaste.', words: 'Ptooey! In the sink.' },
-    { chip: 'Rinse', kind: 'put', tool: 'tt_cup', name: 'Cup of water', q: 'Rinse with water.', words: 'Swish, swish, spit! Sparkly teeth!' }];
-  let i = 0, prog = 0, held = null, busy = false, foam = [], last = null;
+    { chip: 'Rinse', kind: 'put', tool: 'tt_cup', name: 'Cup of water', q: 'Rinse with water, and spit.', words: 'Swish, swish, spit!' }];
+  let i = 0, prog = 0, held = null, busy = false, foam = [], last = null, lead = '';
   screen(`${head('Brush teeth')}<div class="w-chips" id="wchips"></div><div class="w-say" id="wsay"></div>
     <svg class="w-scene b-scene" id="wscene" viewBox="0 0 350 300" role="img" aria-label="Brushing teeth"></svg><div class="k-ctl" id="wctl"></div>`, '', '#F2FAFD');
   bindHome(myDay);
@@ -630,7 +691,7 @@ function teeth() {
   const pt = e => { const m = sc.getScreenCTM().inverse(), q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [q.x, q.y]; };
   const scene = () => {
     const st = STEPS[i] || {}, end = i >= STEPS.length;
-    let g = TOOTH.face(!end && i < 4 || (i === 4 && prog < 1));
+    let g = TOOTH.face(!end && (i < 3 || prog < 1));
     if (i >= 1 && i <= 3) g += foam.map(([x, y, r]) => BUB(x, y, r)).join('');
     if (end) g += [[120, 186], [175, 206], [230, 186]].map(([x, y], k) => `<path d="M${x} ${y - 10} l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3Z" fill="#fff" stroke="#F2C94C" stroke-width="1.5"><animate attributeName="opacity" values="1;.2;1" dur="1.2s" begin="${k * .3}s" repeatCount="indefinite"/></path>`).join('');
     if (st.zone && prog < 1 && !held) g += `<ellipse cx="${st.zone[0]}" cy="${st.zone[1]}" rx="${st.zone[2]}" ry="${st.zone[3] + 8}" fill="none" stroke="#4F8FD9" stroke-width="3" stroke-dasharray="7 6" class="glowo"/>`;
@@ -644,15 +705,15 @@ function teeth() {
     ctl.className = 'k-ctl';
     ctl.innerHTML = `<button class="w-card glow" id="btool">${svgOf(st.tool, 'w-pic')}<span>${st.name}</span></button>`
       + (st.kind === 'put' ? '<p class="k-hint">Tap it.</p>' : '<div class="w-prog"><i id="bprog"></i></div><p class="k-hint">Touch the teeth and brush in little circles.</p>');
-    setSay(st.q); talk(st.q, my);
+    setSay(st.q); talk(lead ? `${lead} ${st.q}` : st.q, my); lead = '';
     if (st.kind === 'put') $('#btool').onclick = () => { if (busy) return; busy = true; prog = 1; L().chime(); scene(); done(); };
   };
   const done = async () => {
-    const st = STEPS[i]; held = null; scene(); setSay(st.words); hush(); await say(st.words); if (my !== wf) return; await sleep(350);
+    const st = STEPS[i]; held = null; scene(); setSay(st.words); lead = st.words; await sleep(800); if (my !== wf) return;
     i++; if (i === 3) foam = []; if (i < STEPS.length) return ask();
     scene(); L().fanfare(); ctl.className = 'w-btns'; ctl.innerHTML = '<button id="wagain">Again</button><button class="main" id="wmore">My Day</button>';
     $('#wagain').onclick = () => { hush(); teeth(); }; $('#wmore').onclick = () => { hush(); myDay(); };
-    const w = 'Sparkly clean teeth! Big smile!'; setSay(w); hush(); say(w);
+    const w = 'Sparkly clean teeth! Big smile!'; setSay(w); hush(); say(`${lead} ${w}`);
   };
   sc.onpointerdown = e => { const st = STEPS[i]; if (!st || busy || st.kind !== 'rub') return; try { sc.setPointerCapture(e.pointerId); } catch (err) {} held = pt(e); last = held; scene(); };
   sc.onpointermove = e => {
@@ -734,12 +795,13 @@ const PLACES = [
   { id: 'sea', name: 'Under the sea', th: 'th_sea', bg: 'sea_bg', fx: 'sea', vb: '0 0 350 220', done: 'The sea is full of friends!', items: [['pl_fish', 'fish', 110, 84, .85, 30, 8], ['pl_octopus', 'octopus', 250, 140, .9], ['pl_seaturtle', 'sea turtle', 170, 46, .75, 40, 12]] },
   { id: 'hall', name: 'Halloween', th: 'th_hall', bg: 'hall_bg', fx: 'hall', vb: '0 0 350 220', done: 'Happy Halloween!', items: [['pl_pumpkinlantern', 'pumpkin lantern', 96, 172, .85], ['pl_blackcat', 'black cat', 178, 174, .8], ['pl_skeleton', 'skeleton', 238, 160, .95], ['pl_candy', 'candy', 300, 186, .6]] },
   { id: 'air', name: 'Airport', th: 'th_air', go: () => air() },
+  { id: 'ice', name: 'Ice cream', th: 'th_ice', go: () => ice() },
   { id: 'xmas', name: 'Christmas', th: 'th_xmas', bg: 'xmas_bg', vb: '0 0 350 220', done: 'Merry Christmas!', items: [['pl_christmastree', 'Christmas tree', 186, 150, 1.25], ['pl_presents', 'presents', 112, 176, .8], ['pl_santa', 'Santa', 60, 156, .95], ['pl_reindeer', 'reindeer', 286, 158, .9, -8, 7]] }];
 function places() {
   const my = ++wf; hush();
   const m = new Date().getMonth(), first = m === 9 ? 'hall' : m === 11 ? 'xmas' : m <= 1 ? 'lny' : null;
   const list = first ? [PLACES.find(p => p.id === first), ...PLACES.filter(p => p.id !== first)] : PLACES;
-  screen(`${head('Places & parties')}<div class="w-tiles" style="grid-template-rows:repeat(4,minmax(0,1fr))">${list.map((p, i) => `<button class="w-tile" data-p="${p.id}" style="background:#fff;animation-delay:${i * 50}ms">${svgOf(p.th)}<span>${p.name}</span></button>`).join('')}</div>`);
+  screen(`${head('Places & parties')}<div class="w-tiles" style="grid-template-rows:repeat(5,minmax(0,1fr))">${list.map((p, i) => `<button class="w-tile" data-p="${p.id}" style="background:#fff;animation-delay:${i * 50}ms">${svgOf(p.th)}<span>${p.name}</span></button>`).join('')}</div>`);
   bindHome(myDay);
   app().querySelectorAll('[data-p]').forEach(b => b.onclick = () => { hush(); const P = PLACES.find(p => p.id === b.dataset.p); P.go ? P.go() : place(P); });
   talk('Places and parties! Pick a place.', my);
@@ -856,7 +918,8 @@ function tracer(svg, pathEl, { onProgress, onDone, cursor }) {
   svg.onpointermove = at;
   svg.onpointerup = svg.onpointercancel = () => { down = false; };
 }
-async function drawRound(set, r) {
+async function drawRound(set, r, lead = '') {
+  const lp = lead ? lead + ' ' : '';
   const my = ++wf; hush();
   if (r === 0) {
     const LTS = pickLetters(), Q = set.traceQ(LTS), QD = set.traceDone(LTS), T = LTS.length === 3 ? [.25, .55, .8] : [.2, .42, .64, .84];
@@ -874,16 +937,16 @@ async function drawRound(set, r) {
     drawLets();
     tracer(pad, tp, {
       onProgress: (k, pts) => LTS.forEach((ch, i) => { const idx = Math.floor(T[i] * (pts.length - 1)); if (!arrived[i] && pts.slice(0, idx + 1).filter(q => q[2]).length > idx * .7) { arrived[i] = true; drawLets(); L().chime(); hush(); say(letterSay(ch)); } }),
-      onDone: async () => { pad.querySelector('#trail').setAttribute('points', ''); tp.setAttribute('stroke', '#1B5FD8'); tp.setAttribute('stroke-width', '14'); tp.removeAttribute('stroke-dasharray'); arrived.fill(true); drawLets(); L().fanfare(); setSay(QD); hush(); await say(QD); if (my === wf) drawRound(set, 1); } });
-    talk(Q + ' Start at the green dot.', my);
+      onDone: async () => { pad.querySelector('#trail').setAttribute('points', ''); tp.setAttribute('stroke', '#1B5FD8'); tp.setAttribute('stroke-width', '14'); tp.removeAttribute('stroke-dasharray'); arrived.fill(true); drawLets(); L().fanfare(); setSay(QD); await sleep(1100); if (my === wf) drawRound(set, 1, QD); } });
+    talk(lp + Q + ' Start at the green dot.', my);
   } else if (r === 1) {
     const S2 = set.shape; drawShell(set, 1, S2.q);
     const pad = $('#pad');
     pad.innerHTML = `${S2.extra}<path id="shapefill" d="${S2.d}" fill="none" stroke="none"/><path d="${S2.d}" stroke="#E9E2D4" stroke-width="40" fill="none" stroke-linejoin="round"/><path id="tp" d="${S2.d}" stroke="#111" stroke-width="3" stroke-dasharray="2 9" fill="none"/>
       <polyline id="trail" fill="none" stroke="#1B5FD8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle id="startdot" r="13" fill="#8CC63F" stroke="#111" stroke-width="3"/><g id="cur" style="display:none;pointer-events:none">${PENCIL}</g>`;
     const tp = pad.querySelector('#tp'), s0 = tp.getPointAtLength(0); pad.querySelector('#startdot').setAttribute('cx', s0.x); pad.querySelector('#startdot').setAttribute('cy', s0.y);
-    tracer(pad, tp, { onDone: async () => { pad.querySelector('#trail').setAttribute('points', ''); const f = pad.querySelector('#shapefill'); f.setAttribute('fill', S2.fill); f.setAttribute('stroke', '#111'); f.setAttribute('stroke-width', '5'); f.classList.add('popin'); L().fanfare(); setSay(S2.done); hush(); await say(S2.done); if (my === wf) drawRound(set, 2); } });
-    talk(S2.q + ' Start at the green dot.', my);
+    tracer(pad, tp, { onDone: async () => { pad.querySelector('#trail').setAttribute('points', ''); const f = pad.querySelector('#shapefill'); f.setAttribute('fill', S2.fill); f.setAttribute('stroke', '#111'); f.setAttribute('stroke-width', '5'); f.classList.add('popin'); L().fanfare(); setSay(S2.done); await sleep(1100); if (my === wf) drawRound(set, 2, S2.done); } });
+    talk(lp + S2.q + ' Start at the green dot.', my);
   } else if (r === 2) {
     const C = set.color, LTS = pickLetters(); C.letters = LTS.map((ch, i) => [ch, ...C.spots[i]]); drawShell(set, 2, C.q);
     let col = COLORS[3];
@@ -922,7 +985,7 @@ async function drawRound(set, r) {
       stroke = null;
     };
     const tone = () => { try { L().chime(); } catch (e) {} };
-    talk(C.q + ' Pick a color. Tap a shape, or scribble!', my);
+    talk(lp + C.q + ' Pick a color. Tap a shape, or scribble!', my);
   }
 }
 function drawEnd(set) {
