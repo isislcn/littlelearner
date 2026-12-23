@@ -134,7 +134,7 @@ const builtGet = () => store('ll-farm') || {};
 const bbOf = pieces => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; pieces.forEach(p => { const [x, y, w, h] = p.bb; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); }); return [x0, y0, x1 - x0, y1 - y0]; };
 const fitInto = (pieces, cx, cy, W, H) => { const [x, y, w, h] = bbOf(pieces), s = Math.min(W / w, H / h); return T(cx - (x + w / 2) * s, cy - (y + h / 2) * s, s, pieces.map(p => p.svg).join('')); };
 const spotSvg = (id, x, y, label) => `<g class="spot" data-spot="${id}"><rect x="${x - 62}" y="${y - 38}" width="124" height="76" rx="22" fill="#FFFFFF" fill-opacity=".55" stroke="#8A85A0" stroke-width="3" stroke-dasharray="9 7"/><circle cx="${x}" cy="${y - 8}" r="14" fill="#fff"/><path d="M${x - 7} ${y - 8}h14M${x} ${y - 15}v14" stroke="#4F6FA8" stroke-width="3.5" stroke-linecap="round"/><text x="${x}" y="${y + 24}" text-anchor="middle" font-size="15" font-weight="700" fill="#3D3B4F">${label}</text></g>`;
-const HOUSE_GO = { shop: () => shop(farm), hive: () => hive(), carrot: () => blocks(), kitchen: () => kitchen(), park: () => park(), mush: () => mushrooms() };
+const HOUSE_GO = { shop: () => shop(farm), hive: () => hive(), carrot: () => blocks(), kitchen: () => kitchen(), park: () => park(), mush: () => mushrooms(), patch: () => grow() };
 if (window.BUILDS && BUILDS.castle) BUILDS.castle.name = 'princess house';
 function farm(justBuilt) {
   const my = ++wf; hush();
@@ -146,7 +146,7 @@ function farm(justBuilt) {
   }).join('');
   const name = id => (TRACKS[id] || BUILDS[id]).name;
   screen(`${head('Monster Fruit Farm')}<div class="w-say" id="wsay">${justBuilt ? `You built the ${name(justBuilt)}!` : 'Tap a house to play, or a dotted spot to build.'}</div>
-    <div class="w-map" id="wmap"><svg viewBox="0 0 350 1100" role="img" aria-label="Monster Fruit Farm map">${F.base}${layers}${F.mon[built.bridge ? 'bridge' : 'none']}${F.bees}</svg></div>`);
+    <div class="w-map" id="wmap"><svg viewBox="0 0 350 1100" role="img" aria-label="Monster Fruit Farm map">${F.base}${window.GROW ? GROW.map[store('ll-patch') ? 'grown' : 'empty'] : ''}${layers}${F.mon[built.bridge ? 'bridge' : 'none']}${F.bees}</svg></div>`);
   bindHome();
   const map = $('#wmap');
   map.querySelectorAll('[data-spot]').forEach(g => g.onclick = () => { hush(); build(g.dataset.spot); });
@@ -480,9 +480,9 @@ const MSH = '<path d="M-7 0 Q-9 16 -6 22 Q0 25 6 22 Q9 16 7 0Z" fill="#F6ECDC" s
   + '<circle cx="-10" cy="-10" r="3.4" fill="#FFF6EE"/><circle cx="5" cy="-15" r="2.8" fill="#FFF6EE"/><circle cx="12" cy="-5" r="2.4" fill="#FFF6EE"/><circle cx="-2" cy="-4" r="2" fill="#FFF6EE"/>';
 const MSH_OUT = '<path d="M-7 0 Q-9 16 -6 22 Q0 25 6 22 Q9 16 7 0Z M-22 2 C -26 -6, -18 -22, 0 -22 C 18 -22, 26 -6, 22 2 C 12 6, -12 6, -22 2Z" fill="none" stroke="#6E6A80" stroke-width="1.6" stroke-dasharray="3 3"/>';
 // a hand with the pointing finger out; the fingertip is at 0,0 and it taps on a slant
-const HAND = '<g style="pointer-events:none"><animateTransform attributeName="transform" type="translate" additive="sum" values="16 20;0 0;16 20" dur="1.1s" repeatCount="indefinite"/><g transform="rotate(-28)">'
-  + '<rect x="-6" y="-2" width="12" height="32" rx="6" fill="#FFE0C7" stroke="#3D3B4F" stroke-width="2.5"/><rect x="-13" y="22" width="34" height="32" rx="12" fill="#FFE0C7" stroke="#3D3B4F" stroke-width="2.5"/>'
-  + '<path d="M7 31 h12 M7 39 h12 M7 47 h10" stroke="#3D3B4F" stroke-width="1.6" stroke-linecap="round"/></g></g>';
+// a pointing finger (emoji); its tip is at 0,0 and it taps on a slant
+const HAND = '<g style="pointer-events:none"><animateTransform attributeName="transform" type="translate" additive="sum" values="10 14;0 0;10 14" dur="1.1s" repeatCount="indefinite"/>'
+  + '<text x="4" y="-4" font-size="30" text-anchor="middle" dominant-baseline="hanging" transform="rotate(-18)">👆</text></g>';
 const MU = (x, y, s = 1.25, attr = '') => `<g ${attr} transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})" style="cursor:pointer">${MSH}</g>`;
 const MBG = '<rect width="350" height="300" rx="22" fill="#D3EDBD"/><ellipse cx="175" cy="300" rx="230" ry="60" fill="#BFE0A3"/>'
   + [[30, 40], [300, 30], [60, 270], [320, 250], [170, 22]].map(([x, y]) => `<path d="M${x} ${y} l3 -9 l3 9 M${x + 7} ${y} l3 -7 l3 7" stroke="#8CC46E" stroke-width="2" fill="none"/>`).join('');
@@ -502,7 +502,7 @@ function mushrooms() {
   const sc = $('#mb'), ctl = $('#mc');
   const dots = () => $('#wdots').innerHTML = kinds.map((_, j) => `<i class="${j < ri ? 'on' : j === ri ? 'now' : ''}"></i>`).join('');
   const ask = t => { setSay(t); talk(lead ? `${lead} ${t}` : t, my); lead = ''; };
-  const next = async words => { L().chime(); setSay(words); lead = words; ctl.innerHTML = ''; sc.onclick = null; await sleep(900); if (my !== wf) return; ri++; run(); };
+  const next = async words => { L().chime(); setSay(words); lead = words; ctl.innerHTML = ''; sc.onclick = sc.onpointerdown = sc.onpointermove = sc.onpointerup = null; await sleep(900); if (my !== wf) return; ri++; run(); };
   const run = () => { if (my !== wf) return; dots(); if (ri >= kinds.length) return end(); ({ count, basket, half, sum })[kinds[ri]](); };
   // three number buttons; the right one moves on
   const numbers = (n, words, onRight) => {
@@ -567,19 +567,31 @@ function mushrooms() {
     $('#mtitle').textContent = 'Half';
     const MON = `<g transform="translate(290 150) scale(.9)">${ART.monster ? ART.monster.svg : ''}</g>`;
     if (rnd(2)) {
-      let cut = false;
-      const big = (dx, side, attr = '') => `<g ${attr} transform="translate(${150 + dx} 150) scale(3)"><clipPath id="mh${side}"><rect x="${side === 'L' ? -30 : 0}" y="-30" width="30" height="60"/></clipPath><g clip-path="url(#mh${side})">${MSH}</g></g>`;
-      sc.innerHTML = MBG + MON + `<g id="mwhole" style="cursor:pointer">${big(0, 'L')}${big(0, 'R')}</g><path id="mcutl" d="M150 70 V230" stroke="#3D3B4F" stroke-width="3" stroke-dasharray="8 7" class="glowo"/>`;
-      ctl.innerHTML = '';
+      // the outer group holds the position; the inner one pops in (a CSS animation would otherwise replace the position)
+      const big = (dx, side, attr = '') => `<g ${attr} transform="translate(${150 + dx} 150) scale(3)"><g class="${attr ? 'popin' : ''}"><clipPath id="mh${side}"><rect x="${side === 'L' ? -30 : 0}" y="-30" width="30" height="60"/></clipPath><g clip-path="url(#mh${side})">${MSH}</g></g></g>`;
+      const SLICE = `<g style="pointer-events:none"><animateTransform attributeName="transform" type="translate" values="150 70;150 220;150 220" keyTimes="0;.75;1" dur="1.6s" repeatCount="indefinite"/><text x="4" y="-4" font-size="30" text-anchor="middle" dominant-baseline="hanging">👆</text></g>`;
+      sc.innerHTML = MBG + MON + `<g id="mwhole">${big(0, 'L')}${big(0, 'R')}</g><path d="M150 62 V238" stroke="#3D3B4F" stroke-width="3" stroke-dasharray="8 7" class="glowo"/><path id="mtrail" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".9"/>${SLICE}`;
+      ctl.innerHTML = ''; noScroll(sc);
+      let pts = null, cut = false;
+      const svgP = e => { const p = sc.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(sc.getScreenCTM().inverse()); };
+      sc.onpointerdown = e => { if (cut) return; try { sc.setPointerCapture(e.pointerId); } catch (err) {} pts = [svgP(e)]; };
+      sc.onpointermove = e => {
+        if (!pts || cut) return; const p = svgP(e); pts.push(p);
+        sc.querySelector('#mtrail').setAttribute('d', 'M' + pts.map(q => `${q.x.toFixed(0)} ${q.y.toFixed(0)}`).join(' L'));
+        const across = pts.filter(q => Math.abs(q.x - 150) < 45), ys = across.map(q => q.y);
+        if (ys.length && Math.max(...ys) - Math.min(...ys) > 80) {   // a slice right through the mushroom
+          cut = true; pts = null; L().chime();
+          sc.innerHTML = MBG + MON + big(-18, 'L', 'data-h="L" style="cursor:pointer"') + big(18, 'R', 'data-h="R" style="cursor:pointer"');
+          ask('Two pieces, the same size. Each piece is one half! Give one half to the monster.');
+        }
+      };
+      sc.onpointerup = sc.onpointercancel = () => { pts = null; const t = sc.querySelector('#mtrail'); if (t) t.setAttribute('d', ''); };
       sc.onclick = async e => {
-        if (!cut) { cut = true; L().chime();
-          sc.innerHTML = MBG + MON + big(-18, 'L', 'data-h="L" style="cursor:pointer" class="popin"') + big(18, 'R', 'data-h="R" style="cursor:pointer" class="popin"');
-          ask('Two pieces, the same size. Each piece is one half! Give one half to the monster.'); return; }
-        const g = e.target.closest('[data-h]'); if (!g) return; sc.onclick = null;
+        const g = cut && e.target.closest('[data-h]'); if (!g) return; sc.onclick = null;
         const x0 = g.dataset.h === 'L' ? 132 : 168; g.style.transform = `translate(${x0}px, 150px) scale(3)`; void g.getBoundingClientRect(); g.style.transition = 'transform .9s ease-in-out'; g.style.transform = `translate(${g.dataset.h === 'L' ? 262 : 232}px, 160px) scale(1.3)`; L().chime();
         await sleep(900); if (my === wf) next('Half for the monster, half for you. Two halves make one whole mushroom!');
       };
-      ask('Here is one mushroom. Tap it to cut it in half.');
+      ask('Here is one mushroom. Slide your finger down the line to cut it in half.');
     } else {
       const each = 1 + rnd(4), n = each * 2, got = [0, 0]; let left = n;
       const plate = (x, who) => `<ellipse cx="${x}" cy="262" rx="62" ry="16" fill="#fff" stroke="#C9CED6" stroke-width="2"/><text x="${x}" y="296" font-size="15" font-weight="800" text-anchor="middle" fill="#6E6A80">${who}</text>`;
@@ -615,6 +627,120 @@ function mushrooms() {
   }
   function end() {
     finish({ title: 'Mushroom math', msg: 'Super math! The mushrooms are happy!', art: MBG + mSpots(7, 30, 80, 290, 160).map(([x, y]) => MU(x, y, 1.3)).join(''), vb: '0 0 350 300', again: () => mushrooms() });
+  }
+  run();
+}
+
+/* Strawberry patch: dig, sow, water, sunshine, bees, then pick and count. Once grown it stays grown on the map. */
+function grow() {
+  const my = ++wf; hush();
+  const G = GROW, X = G.cols, STEPS = ['Dig', 'Sow', 'Water', 'Sun', 'Bees', 'Pick'];
+  let si = 0, lead = '', drag = null, held = null, sunny = false, bee = [40, 70], picked = 0;
+  const dug = X.map(() => false), seeded = X.map(() => false), wet = X.map(() => 0), stage = X.map(() => ''), green = X.map(() => [true, true]);
+  const nb = X.map(() => 1 + rnd(2)); // 1 or 2 strawberries on each plant
+  const berries = X.flatMap((x, i) => [[x - 12.6, 231], [x + 13.5, 235]].slice(0, nb[i]).map(([bx, by]) => ({ x: bx, y: by, i, got: false })));
+  screen(`<header class="w-head"><button class="ib" id="whome" aria-label="Home">🏠</button><h1>Strawberry patch</h1><button class="w-rt" id="wback">Farm</button></header><div class="w-chips" id="wchips"></div>
+    <div class="w-say" id="wsay"></div><svg class="w-board" id="gs" viewBox="0 0 350 300" role="img" aria-label="Strawberry patch" style="touch-action:none"></svg><div class="m-ctl" id="gc"></div>`, '', '#F3FAFF');
+  bindHome(); $('#wback').onclick = () => { hush(); farm(); };
+  const sc = $('#gs'), ctl = $('#gc'); noScroll(sc);
+  const svgP = e => { const p = sc.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(sc.getScreenCTM().inverse()); };
+  const finger = (x, y, path) => path
+    ? `<g style="pointer-events:none"><animateTransform attributeName="transform" type="translate" values="${path}" keyTimes="0;.7;1" dur="2s" repeatCount="indefinite"/><text x="4" y="-4" font-size="30" text-anchor="middle" dominant-baseline="hanging">👆</text></g>`
+    : `<g transform="translate(${x} ${y})">${HAND}</g>`;
+  const plant = i => { const x = X[i], st = stage[i]; if (!st) return '';
+    if (st === 'sprout') return T(x, 240, 1, G.sprout);
+    let g = T(x, 262, 1, G.leaves);
+    if (st === 'flower') g += [[x - 12.6, 226], [x + 13.5, 229.6]].map(([fx, fy], k) => green[i][k] ? T(fx, fy, 1, G.flower) : T(fx, fy + 5, .9 / .9, G.berryG)).join('');
+    if (st === 'red') g += berries.filter(b => b.i === i && !b.got && b !== drag).map(b => `<g data-b="${berries.indexOf(b)}" style="cursor:pointer">${T(b.x, b.y, 1, G.berryR)}<circle cx="${b.x}" cy="${b.y + 3}" r="16" fill="transparent"/></g>`).join('');
+    return g; };
+  const draw = (extra = '') => {
+    sc.innerHTML = G.sky + T(262, 74, 1, G.sun) + (sunny ? '' : `<g id="gcloud" style="cursor:pointer;transition:transform 1s ease-in">${T(244, 82, 1, G.cloud)}</g>`) + G.bed
+      + X.map((x, i) => (stage[i] ? '' : (dug[i] ? T(x, 238, 1, G.hole) : T(x, 238, 1, G.spot)) + (seeded[i] ? T(x, 234, 1, G.seed) : '')) + plant(i)).join('') + extra;
+    $('#wchips').innerHTML = STEPS.map((c, k) => `<span class="${k < si ? 'done' : k === si ? 'now' : ''}">${k < si ? '✓' : c}</span>`).join('');
+  };
+  const ask = t => { setSay(t); talk(lead ? `${lead} ${t}` : t, my); lead = ''; };
+  const next = async words => { L().chime(); setSay(words); lead = words; ctl.innerHTML = ''; sc.onclick = sc.onpointerdown = sc.onpointermove = sc.onpointerup = sc.onpointercancel = null; await sleep(1000); if (my !== wf) return; si++; run(); };
+  const run = () => { if (my !== wf) return; [dig, sow, water, sun, bees, pick, done][si](); };
+  // 1. tap each spot to dig a hole
+  function dig() {
+    const show = () => { const k = dug.indexOf(false); draw(k >= 0 ? finger(X[k] + 4, 244) : ''); };
+    show(); ask('Tap each spot to dig a little hole.');
+    sc.onclick = e => { const p = svgP(e), k = X.findIndex((x, i) => !dug[i] && Math.abs(p.x - x) < 32 && p.y > 196 && p.y < 284); if (k < 0) return;
+      dug[k] = true; L().chime(); hush(); say(String(dug.filter(Boolean).length)); show(); if (dug.every(Boolean)) next('Four little holes!'); };
+  }
+  // 2. drag seeds from the packet into the holes
+  function sow() {
+    const show = () => { const k = seeded.indexOf(false), shown = seeded.some(Boolean);
+      draw(T(60, 110, 1, G.packet) + (drag ? T(drag.x, drag.y, 1.6, G.seed) : '') + (!shown && !drag && k >= 0 ? finger(0, 0, `60 110;${X[k]} 230;${X[k]} 230`) : '')); };
+    show(); ask('Drag a seed from the packet into each hole.');
+    sc.onpointerdown = e => { const p = svgP(e); if (Math.hypot(p.x - 60, p.y - 110) > 44) return; try { sc.setPointerCapture(e.pointerId); } catch (err) {} drag = { x: p.x, y: p.y }; show(); };
+    sc.onpointermove = e => { if (!drag) return; const p = svgP(e); drag = { x: p.x, y: p.y }; show(); };
+    sc.onpointerup = sc.onpointercancel = () => { if (!drag) return; const k = X.findIndex((x, i) => !seeded[i] && Math.abs(drag.x - x) < 34 && drag.y > 190 && drag.y < 290); drag = null;
+      if (k >= 0) { seeded[k] = true; L().chime(); hush(); say(`${seeded.filter(Boolean).length}`); } show(); if (seeded.every(Boolean)) next('All the seeds are in. Night night, seeds!'); };
+  }
+  // 3. move the watering can over each seed until it sprouts
+  function water() {
+    ctl.innerHTML = '<div class="w-prog"><i id="gprog"></i></div>';
+    const show = () => { const at = held || [290, 150], k = stage.indexOf('');
+      draw(T(at[0], at[1], 1, G.can) + (held ? T(at[0], at[1], 1, G.drops) : '') + (!held && k >= 0 ? finger(296, 156) : '')
+        + (k >= 0 ? `<ellipse cx="${X[k]}" cy="236" rx="24" ry="13" fill="none" stroke="#4F8FD9" stroke-width="3" stroke-dasharray="7 6" class="glowo"/>` : ''));
+      $('#gprog').style.width = (stage.filter(Boolean).length / X.length * 100) + '%'; };
+    show(); ask('Pick up the watering can. Water each seed!');
+    sc.onpointerdown = e => { const p = svgP(e); try { sc.setPointerCapture(e.pointerId); } catch (err) {} held = [p.x, p.y]; show(); };
+    sc.onpointermove = e => { if (!held) return; const p = svgP(e); held = [p.x, p.y];
+      const wx = p.x - 55, wy = p.y + 38, k = X.findIndex((x, i) => !stage[i] && Math.abs(wx - x) < 30 && Math.abs(wy - 234) < 40);
+      if (k >= 0 && (wet[k] += .07) >= 1) { stage[k] = 'sprout'; L().chime(); hush(); say('A sprout!'); }
+      show(); if (stage.every(Boolean)) { held = null; show(); next('Every seed has sprouted!'); } };
+    sc.onpointerup = sc.onpointercancel = () => { held = null; show(); };
+  }
+  // 4. tap the cloud away: sunshine makes leaves and flowers
+  function sun() {
+    draw(finger(248, 90)); ask('The plants need sunshine. Tap the cloud away!');
+    sc.onclick = async e => { if (!e.target.closest('#gcloud')) return; sc.onclick = null; L().chime();
+      sc.querySelector('#gcloud').style.transform = 'translateX(200px)'; await sleep(900); if (my !== wf) return;
+      sunny = true; stage.fill('leaves'); draw(); hush(); say('Leaves!'); await sleep(1200); if (my !== wf) return;
+      stage.fill('flower'); draw(); next('Leaves, and then flowers!'); };
+  }
+  // 5. tap the bee: it visits every flower, and each flower turns into a little green strawberry
+  function bees() {
+    const BEE = () => `<g id="gbee" transform="translate(${bee[0]} ${bee[1]})" style="cursor:pointer">${G.bee}<circle r="22" fill="transparent"/></g>`;
+    draw(BEE() + finger(bee[0] + 6, bee[1] + 10)); ask('Tap the bee. It will visit every flower!');
+    sc.onclick = async e => { if (!e.target.closest('#gbee')) return; sc.onclick = null; L().chime();
+      const stops = X.flatMap((x, i) => [[x - 12.6, 218, i, 0], [x + 13.5, 222, i, 1]]);
+      for (const [fx, fy, i, k] of stops) {
+        const [x0, y0] = bee, t0 = performance.now();
+        await new Promise(res => { const step = now => { const t = Math.min(1, (now - t0) / 450); bee = [x0 + (fx - x0) * t, y0 + (fy - y0) * t - Math.sin(t * Math.PI) * 20]; draw(BEE()); t < 1 && my === wf ? requestAnimationFrame(step) : res(); }; requestAnimationFrame(step); });
+        if (my !== wf) return; green[i][k] = false; draw(BEE()); await sleep(150);
+      }
+      hush(); say('Buzz buzz! Little green strawberries!'); await sleep(1600); if (my !== wf) return;
+      stage.fill('red'); bee = [40, 70]; draw(); next('The sun makes them red and sweet!');
+    };
+  }
+  // 6. drag each red strawberry into the basket, counting, then say how many
+  function pick() {
+    const n = berries.length;
+    const basket = () => T(70, 110, 1, G.basket) + Array.from({ length: picked }, (_, j) => T(48 + (j % 4) * 14, 98 - Math.floor(j / 4) * 9, .8, G.berryR)).join('');
+    const show = () => { const b = berries.find(x => !x.got); draw(basket() + (drag ? T(drag.x, drag.y, 1.2, G.berryR) : '') + (!picked && !drag && b ? finger(0, 0, `${b.x} ${b.y};70 104;70 104`) : '')); };
+    show(); ask('Pick the red strawberries! Drag each one into the basket.');
+    sc.onpointerdown = e => { const g = e.target.closest('[data-b]'); if (!g) return; try { sc.setPointerCapture(e.pointerId); } catch (err) {} const p = svgP(e); drag = berries[+g.dataset.b]; drag.x0 = drag.x; drag.y0 = drag.y; drag = Object.assign(drag, {}); drag.dx = p.x; drag.dy = p.y; dragAt(p); };
+    const dragAt = p => { drag.x = p.x; drag.y = p.y; show(); };
+    sc.onpointermove = e => { if (drag) dragAt(svgP(e)); };
+    sc.onpointerup = sc.onpointercancel = () => { if (!drag) return; const b = drag; drag = null;
+      if (Math.abs(b.x - 70) < 52 && b.y > 60 && b.y < 160) { b.got = true; picked++; L().chime(); hush(); say(String(picked)); }
+      b.x = b.x0; b.y = b.y0; show();
+      if (picked === n) { sc.onpointerdown = sc.onpointermove = sc.onpointerup = null;
+        setTimeout(() => { if (my !== wf) return; ask('How many strawberries did we pick?');
+          const o = new Set([n]); while (o.size < 3) { const v = n + [-2, -1, 1, 2][rnd(4)]; if (v >= 1 && v <= 9) o.add(v); }
+          ctl.innerHTML = `<div class="m-nums">${shuffle([...o]).map(v => `<button data-n="${v}">${v}</button>`).join('')}</div>`;
+          ctl.querySelectorAll('[data-n]').forEach(btn => btn.onclick = () => { if (+btn.dataset.n === n) return next(`Yes! ${n} strawberries!`);
+            L().boop(); btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); talk(`That is ${btn.dataset.n}. Let's count again.`, my); });
+        }, 700); } };
+  }
+  function done() {
+    store('ll-patch', true);
+    stage.fill('red'); berries.forEach(b => b.got = false); green.forEach(g => g.fill(false));
+    draw(); const art = sc.innerHTML;
+    finish({ title: 'Strawberry patch', msg: 'We grew strawberries! Now they grow on the farm. Yum!', art, vb: '0 0 350 300', again: () => grow() });
   }
   run();
 }
@@ -1065,20 +1191,27 @@ const SETS = [
     shape: { d: 'M165 230 a75 75 0 1 0 0.1 0', q: 'Draw a round coconut.', done: 'A round coconut!', fill: '#9C6B3F',
       extra: '<path d="M165 234 Q110 154 40 204 Q100 184 165 234Z M165 234 Q230 154 300 204 Q230 184 165 234Z" fill="#8CC63F" stroke="#111" stroke-width="3"/>' },
     color: { q: 'Color the coconut tree.', done: 'What a beautiful coconut tree!', regions: [
-      ['M14 490 Q165 404 316 490Z', 'island'],
-      ['M120 462 Q146 414 142 368 Q148 322 164 286 Q176 248 190 212 L232 222 Q220 262 210 298 Q196 336 192 374 Q198 422 182 464Z', 'trunk'],
-      ['M210 206 Q140 96 20 150 Q100 252 210 206Z', 'leaf'], ['M210 206 Q180 60 110 30 Q270 30 210 206Z', 'leaf'], ['M210 206 Q262 54 318 96 Q310 212 210 206Z', 'leaf'],
-      ['M190 230 m-22 0 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0 M232 236 m-22 0 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0', 'coconuts']],
-      spots: [[236, 452, -10], [282, 462, 12], [70, 458, -14], [254, 404, 8]] } },
+      ['M6 494 Q165 396 324 494Z', 'island'],
+      ['M112 470 Q140 414 136 364 Q142 316 160 278 Q172 240 186 204 L234 216 Q222 256 212 294 Q198 334 194 374 Q202 424 186 472Z', 'trunk'],
+      ['M210 200 Q130 80 6 140 Q90 252 210 200Z M210 200 Q176 40 100 14 Q276 14 210 200Z M210 200 Q268 34 326 80 Q318 212 210 200Z', 'leaves'],
+      ['M186 230 m-26 0 a26 26 0 1 0 52 0 a26 26 0 1 0 -52 0 M236 236 m-26 0 a26 26 0 1 0 52 0 a26 26 0 1 0 -52 0', 'coconuts'],
+      ['M56 64 m-40 0 a40 40 0 1 0 80 0 a40 40 0 1 0 -80 0', 'sun']],
+      spots: [[64, 462, -12], [262, 462, 10], [226, 482, 4]] } },
   { id: 'house', traceQ: L => `Help ${and(L)} climb to the top!`, traceDone: L => `${and(L)} are at the top of the tree!`,
     path: 'M50 480 C 140 450, 40 370, 150 350 S 290 300, 220 230 S 120 160, 230 110',
     top: '<path d="M200 110 L230 80 L260 110 V140 H200Z" fill="#F7941D" stroke="#111" stroke-width="2.5"/><rect x="222" y="118" width="16" height="22" fill="#9C6B3F" stroke="#111" stroke-width="2"/>',
     shape: { d: 'M95 220 H235 V360 H95Z', q: 'Draw a square window.', done: 'A square window!', fill: '#BFE6F7',
       extra: '<path d="M165 220 V360 M95 290 H235" stroke="#111" stroke-width="3" opacity=".25"/>' },
     color: { q: 'Color the house.', done: 'What a beautiful house!', regions: [
-      ['M50 236 L165 120 L280 236Z', 'roof'], ['M70 236 H260 V420 H70Z', 'walls'], ['M172 310 H236 V420 H172Z', 'door'], ['M92 262 H156 V326 H92Z', 'window'],
-      ['M282 64 m-36 0 a36 36 0 1 0 72 0 a36 36 0 1 0 -72 0', 'sun'], ['M10 420 H320 V480 H10Z', 'grass']],
-      spots: [[36, 300, 0], [294, 290, 0], [294, 372, 0], [36, 384, 0]] } }];
+      ['M24 232 L165 98 L306 232Z', 'roof'], ['M46 232 H284 V420 H46Z', 'walls'], ['M178 300 H256 V420 H178Z', 'door'], ['M74 260 H152 V338 H74Z', 'window'],
+      ['M288 52 m-34 0 a34 34 0 1 0 68 0 a34 34 0 1 0 -68 0', 'sun']],
+      spots: [[80, 462, -6], [250, 462, 6], [165, 470, 0]] } }];
+// Shapes to draw in round 2: a different one each time
+const SHAPES = [
+  { name: 'circle', d: 'M165 210 a85 85 0 1 0 0.1 0', fill: '#9C6B3F' }, { name: 'square', d: 'M85 200 H245 V360 H85Z', fill: '#BFE6F7' },
+  { name: 'heart', d: 'M165 390 C 50 316, 50 196, 122 196 C 148 196, 165 216, 165 238 C 165 216, 182 196, 208 196 C 280 196, 280 316, 165 390Z', fill: '#E83E8C' },
+  { name: 'triangle', d: 'M165 170 L268 370 H62Z', fill: '#FFD200' }, { name: 'tall rectangle', d: 'M115 150 H215 V390 H115Z', fill: '#8CC63F' },
+  { name: 'short rectangle', d: 'M50 230 H280 V340 H50Z', fill: '#F7941D' }];
 // Tracing lines: a new one each time. The end is always a coconut tree; the letters climb into its leaves.
 const TRACE_LINES = [
   'M70 470 C 30 400, 250 420, 250 340 S 90 300, 110 230 S 270 170, 250 80',                       // S bends up to the top
@@ -1095,12 +1228,14 @@ const PALM = (x, y) => {
 };
 const and = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1];
 const LC = ['#E83E8C', '#1B5FD8', '#F7941D', '#8CC63F', '#8E44C9'];
-const letterSay = ch => ({ a: 'ay', e: 'ee', i: 'eye', o: 'oh', u: 'you', y: 'why' }[ch] || ch);
+const letterSay = ch => ({ a: 'ay', e: 'ee', i: 'eye', o: 'oh', u: 'you', y: 'why' }[ch.toLowerCase()] || ch.toLowerCase());
 // 3 or 4 random letters for each round (no look-alikes together like b/d, p/q)
-function pickLetters() {
-  const pool = 'abcdefghijklmnoprstuvwyz'.split(''), n = Math.random() < .5 ? 3 : 4, out = [];
+// some capital, some small (each round has at least one of each)
+function pickLetters(n = Math.random() < .5 ? 3 : 4) {
+  const pool = 'abcdefghijklmnoprstuvwyz'.split(''), out = [];
   while (out.length < n) { const c = pool[Math.floor(Math.random() * pool.length)]; if (!out.includes(c) && !(out.includes('b') && c === 'd') && !(out.includes('d') && c === 'b')) out.push(c); }
-  return out;
+  const caps = out.map(() => Math.random() < .5); if (caps.every(Boolean)) caps[0] = false; if (!caps.some(Boolean)) caps[out.length - 1] = true;
+  return out.map((c, i) => caps[i] ? c.toUpperCase() : c);
 }
 function drawStart() {
   const k = (store('ll-drawset') || 0) % SETS.length; store('ll-drawset', k + 1);
@@ -1113,7 +1248,8 @@ function drawShell(set, r, q) {
   bindHome();
 }
 // iPhone: stop the page from treating a drawing finger as a scroll or zoom (that cancels the stroke part-way).
-const noScroll = el => { const stop = e => { if (e.cancelable) e.preventDefault(); }; el.addEventListener('touchstart', stop, { passive: false }); el.addEventListener('touchmove', stop, { passive: false }); };
+// only finger moves are stopped: stopping touchstart as well would also stop taps (clicks) on iPhone
+const noScroll = el => { if (el.dataset.ns) return; el.dataset.ns = 1; el.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); };
 // every point of a fast finger move (iOS sends a few points per frame)
 const allMoves = e => (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]);
 // Trace along a path from the green dot. Like ABC tracing: ink goes wherever the finger goes, and the line counts as
@@ -1121,13 +1257,20 @@ const allMoves = e => (e.getCoalescedEvents && e.getCoalescedEvents().length ? e
 function tracer(svg, pathEl, { onProgress, onDone }) {
   const len = pathEl.getTotalLength(), pts = [];
   for (let d = 0; d <= len; d += 6) { const p = pathEl.getPointAtLength(d); pts.push([p.x, p.y, false]); }
-  const trail = svg.querySelector('#trail'), cur = svg.querySelector('#cur'), NEAR = 40;
+  const a = pathEl.getPointAtLength(0), z = pathEl.getPointAtLength(len), closed = Math.hypot(a.x - z.x, a.y - z.y) < 10;
+  // one way round, and for a closed shape also the other way (each keeps its own place along the line)
+  const ways = [{ pts, reach: -1 }]; if (closed) ways.push({ pts: [pts[0], ...pts.slice(1).reverse()].map(q => [q[0], q[1], false]), reach: -1 });
+  const trail = svg.querySelector('#trail'), cur = svg.querySelector('#cur'), NEAR = 42;
   const ink = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  ['fill', 'none', 'stroke', trail.getAttribute('stroke'), 'stroke-width', trail.getAttribute('stroke-width'), 'stroke-linecap', 'round', 'stroke-linejoin', 'round'].forEach((v, i, a) => i % 2 || ink.setAttribute(v, a[i + 1]));
+  ['fill', 'none', 'stroke', trail.getAttribute('stroke'), 'stroke-width', trail.getAttribute('stroke-width'), 'stroke-linecap', 'round', 'stroke-linejoin', 'round'].forEach((v, i, arr) => i % 2 || ink.setAttribute(v, arr[i + 1]));
   ink.setAttribute('id', 'ink'); trail.after(ink);
-  let down = false, d = '', fin = false, reach = -1, last = null;
+  let down = false, d = '', fin = false, last = null;
   const toSvg = e => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); };
-  const hit = (x, y) => pts.forEach((q, i) => { if (i <= reach + 14 && Math.hypot(q[0] - x, q[1] - y) < NEAR) { q[2] = true; reach = Math.max(reach, i); } });
+  const hit = (x, y) => ways.forEach(w => w.pts.forEach((q, i) => { if (i <= w.reach + 14 && Math.hypot(q[0] - x, q[1] - y) < NEAR) { q[2] = true; w.reach = Math.max(w.reach, i); } }));
+  const check = () => {
+    ways.forEach(w => { if (fin) return; const k = w.pts.filter(q => q[2]).length / w.pts.length; if (w === ways[0]) onProgress && onProgress(k, w.pts);
+      if (k >= .78 && w.reach >= w.pts.length - 6) { fin = true; ink.setAttribute('d', ''); onDone(); } });
+  };
   const at = p => {
     cur.setAttribute('transform', `translate(${p.x} ${p.y})`); cur.style.display = '';
     if (!down || fin) return;
@@ -1135,13 +1278,12 @@ function tracer(svg, pathEl, { onProgress, onDone }) {
     const n = last ? Math.max(1, Math.ceil(Math.hypot(p.x - last.x, p.y - last.y) / 5)) : 1;
     for (let j = 1; j <= n; j++) hit(last ? last.x + (p.x - last.x) * j / n : p.x, last ? last.y + (p.y - last.y) * j / n : p.y);
     d += `${last ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)} `; ink.setAttribute('d', d); last = p;
-    const k = pts.filter(q => q[2]).length / pts.length; onProgress && onProgress(k, pts);
-    if (k >= .8 && reach >= pts.length - 3) { fin = true; ink.setAttribute('d', ''); onDone(); }
+    check();
   };
   noScroll(svg);
   svg.onpointerdown = e => { down = true; last = null; try { svg.setPointerCapture(e.pointerId); } catch (err) {} at(toSvg(e)); };
   svg.onpointermove = e => allMoves(e).forEach(ev => at(toSvg(ev)));
-  svg.onpointerup = svg.onpointercancel = () => { down = false; last = null; };
+  svg.onpointerup = svg.onpointercancel = () => { down = false; last = null; if (!fin) check(); };
 }
 async function drawRound(set, r, lead = '') {
   const lp = lead ? lead + ' ' : '';
@@ -1157,15 +1299,16 @@ async function drawRound(set, r, lead = '') {
     pad.querySelector('#palm').innerHTML = PALM(top.x, top.y);
     pad.querySelector('#startdot').setAttribute('cx', s0.x); pad.querySelector('#startdot').setAttribute('cy', s0.y);
     // each letter sits beside the line (to the side of its direction), alternating sides
-    const stops = T.map((t, i) => { const a = tp.getPointAtLength(t * len), b2 = tp.getPointAtLength(Math.min(len, t * len + 4)), dx = b2.x - a.x, dy = b2.y - a.y, m = Math.hypot(dx, dy) || 1, sd = i % 2 ? 32 : -32; return { x: a.x - dy / m * sd, y: a.y + dx / m * sd }; }), arrived = LTS.map(() => false);
-    const drawLets = () => pad.querySelector('#lets').innerHTML = LTS.map((ch, i) => arrived[i] ? LET(ch, top.x - 36 + i * 24, top.y - 22, LC[i], .7) : LET(ch, stops[i].x, stops[i].y, LC[i])).join('');
+    const stops = T.map((t, i) => { const a = tp.getPointAtLength(t * len), b2 = tp.getPointAtLength(Math.min(len, t * len + 4)), dx = b2.x - a.x, dy = b2.y - a.y, m = Math.hypot(dx, dy) || 1, sd = i % 2 ? 38 : -38; return { x: a.x - dy / m * sd, y: a.y + dx / m * sd }; }), arrived = LTS.map(() => false);
+    const drawLets = () => pad.querySelector('#lets').innerHTML = LTS.map((ch, i) => arrived[i] ? LET(ch, top.x - 40 + i * 27, top.y - 24, LC[i], .8) : LET(ch, stops[i].x, stops[i].y, LC[i], 1.3)).join('');
     drawLets();
     tracer(pad, tp, {
       onProgress: (k, pts) => LTS.forEach((ch, i) => { const idx = Math.floor(T[i] * (pts.length - 1)); if (!arrived[i] && pts.slice(0, idx + 1).filter(q => q[2]).length > idx * .7) { arrived[i] = true; drawLets(); L().chime(); hush(); say(letterSay(ch)); } }),
       onDone: async () => { pad.querySelector('#trail').setAttribute('points', ''); tp.setAttribute('stroke', '#1B5FD8'); tp.setAttribute('stroke-width', '14'); tp.removeAttribute('stroke-dasharray'); arrived.fill(true); drawLets(); L().fanfare(); setSay(QD); await sleep(1100); if (my === wf) drawRound(set, 1, QD); } });
     talk(lp + Q + ' Start at the green dot.', my);
   } else if (r === 1) {
-    const S2 = set.shape; drawShell(set, 1, S2.q);
+    const sh = SHAPES.filter(x => x.name !== store('ll-shape')), pick = sh[rnd(sh.length)]; store('ll-shape', pick.name);
+    const an = /^[aeiou]/.test(pick.name) ? 'an' : 'a', S2 = { d: pick.d, fill: pick.fill, extra: '', q: `Draw ${an} ${pick.name}.`, done: `${cap(an)} ${pick.name}!` }; drawShell(set, 1, S2.q);
     const pad = $('#pad');
     pad.innerHTML = `${S2.extra}<path id="shapefill" d="${S2.d}" fill="none" stroke="none"/><path d="${S2.d}" stroke="#E9E2D4" stroke-width="40" fill="none" stroke-linejoin="round"/><path id="tp" d="${S2.d}" stroke="#111" stroke-width="3" stroke-dasharray="2 9" fill="none"/>
       <polyline id="trail" fill="none" stroke="#1B5FD8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle id="startdot" r="13" fill="#8CC63F" stroke="#111" stroke-width="3"/><g id="cur" style="display:none;pointer-events:none">${PENCIL}</g>`;
@@ -1173,20 +1316,29 @@ async function drawRound(set, r, lead = '') {
     tracer(pad, tp, { onDone: async () => { pad.querySelector('#trail').setAttribute('points', ''); const f = pad.querySelector('#shapefill'); f.setAttribute('fill', S2.fill); f.setAttribute('stroke', '#111'); f.setAttribute('stroke-width', '5'); f.classList.add('popin'); L().fanfare(); setSay(S2.done); await sleep(1100); if (my === wf) drawRound(set, 2, S2.done); } });
     talk(lp + S2.q + ' Start at the green dot.', my);
   } else if (r === 2) {
-    const C = set.color, LTS = pickLetters(); C.letters = LTS.map((ch, i) => [ch, ...C.spots[i]]); drawShell(set, 2, C.q);
+    const C = set.color, LTS = pickLetters(2 + rnd(2)); C.letters = LTS.map((ch, i) => [ch, ...C.spots[i]]); drawShell(set, 2, C.q);
     let col = COLORS[3];
     const pad = $('#pad');
     pad.innerHTML = '<defs>' + C.regions.map(([d], i) => `<clipPath id="cr${i}"><path d="${d}"/></clipPath>`).join('') + '</defs>'
       + C.regions.map(([d], i) => `<g data-r="${i}"><path class="rf" d="${d}" fill="#fff"/><g class="rs" clip-path="url(#cr${i})"></g><path d="${d}" fill="none" stroke="#111" stroke-width="4" stroke-linejoin="round" pointer-events="none"/></g>`).join('')
-      + C.letters.map(([ch, x, y, rot], i) => `<g data-l="${i}">${LET(ch, x, y, '#fff', 1.3, rot)}</g>`).join('') + `<g id="cur" style="display:none;pointer-events:none">${CRAYON(col)}</g>`;
+      + C.letters.map(([ch, x, y, rot], i) => `<g data-l="${i}">${LET(ch, x, y, '#fff', 1.6, rot)}</g>`).join('') + `<g id="cur" style="display:none;pointer-events:none">${CRAYON(col)}</g>`;
     $('#wfoot').innerHTML = `<div class="pal">${COLORS.map(c => `<button data-c="${c}" style="background:${c}" class="${c === col ? 'on' : ''}" aria-label="color"></button>`).join('')}</div>`;
     $('#wfoot').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { col = b.dataset.c; $('#wfoot').querySelectorAll('[data-c]').forEach(x => x.classList.toggle('on', x === b)); pad.querySelector('#cur').innerHTML = CRAYON(col); });
     // Tap a shape to fill it, or scribble: the crayon only colors inside the shape you started in.
     const filled = new Set(); let finished = false, stroke = null;
     const toP = e => { const pt = pad.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(pad.getScreenCTM().inverse()); };
+    // each shape is a set of 10-unit cells; scribbles and taps paint cells
+    const cells = C.regions.map((_, i) => { const rf = pad.querySelector(`[data-r="${i}"] .rf`), out = new Set();
+      for (let x = 5; x < 330; x += 10) for (let y = 5; y < 500; y += 10) { let inside = false; try { inside = rf.isPointInFill(new DOMPoint(x, y)); } catch (e) { const b = rf.getBBox(); inside = x > b.x && x < b.x + b.width && y > b.y && y < b.y + b.height; } if (inside) out.add(`${x},${y}`); }
+      return out; });
+    const painted = C.regions.map(() => new Set());
+    const paint = (i, x, y) => { for (let dx = -10; dx <= 10; dx += 10) for (let dy = -10; dy <= 10; dy += 10) { const k = `${Math.floor((x + dx) / 10) * 10 + 5},${Math.floor((y + dy) / 10) * 10 + 5}`; if (cells[i].has(k)) painted[i].add(k); } };
+    const enough = () => { const tot = cells.reduce((a, c) => a + c.size, 0), got = painted.reduce((a, c) => a + c.size, 0);
+      return painted.every(p => p.size > 0) && C.letters.every((_, i) => filled.has('l' + i)) && got >= tot * .55; };
     const mark = async key => {
-      if (filled.has(key)) return; filled.add(key); tone();
-      if (!finished && filled.size >= Math.ceil((C.regions.length + C.letters.length) * .45)) { finished = true; L().fanfare(); setSay(C.done); hush(); await say(C.done); if (my === wf) drawEnd(set); }
+      if (key[0] === 'r' && !filled.has(key)) tone();
+      filled.add(key); if (key[0] === 'l') tone();
+      if (!finished && enough()) { finished = true; L().fanfare(); setSay(C.done); hush(); await say(C.done); if (my === wf) drawEnd(set); }
     };
     noScroll(pad);
     let down = false;
@@ -1197,25 +1349,24 @@ async function drawRound(set, r, lead = '') {
       const pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
       pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', col); pl.setAttribute('stroke-width', '18'); pl.setAttribute('stroke-linecap', 'round'); pl.setAttribute('stroke-linejoin', 'round');
       pl.setAttribute('points', `${p.x.toFixed(1)},${p.y.toFixed(1)}`); t.querySelector('.rs').appendChild(pl);
-      stroke = { t, pl, pts: [[p.x, p.y]], len: 0 };
+      stroke = { t, pl, pts: [[p.x, p.y]], len: 0 }; paint(+t.dataset.r, p.x, p.y); mark('r' + t.dataset.r);
     };
     pad.onpointerdown = e => {
       const p = toP(e), c = pad.querySelector('#cur'); c.style.display = ''; c.setAttribute('transform', `translate(${p.x} ${p.y})`);
       if (finished) return; down = true;
       try { pad.setPointerCapture(e.pointerId); } catch (err) {}
-      const t = e.target.closest('[data-r],[data-l]') || shapeAt(e); if (t) begin(e, t);
+      const t = e.target.closest('[data-r],[data-l]') || shapeAt(e); if (t) { begin(e, t); if (stroke) stroke.tap = true; }   // only a stroke that starts on a shape can be a tap
     };
     const moveTo = e => {
       const p = toP(e); pad.querySelector('#cur').setAttribute('transform', `translate(${p.x} ${p.y})`);
       if (down && !stroke && !finished) { const t = shapeAt(e); if (t && t.dataset.r !== undefined) begin(e, t); }   // slid into a shape
       if (!stroke) return; const [lx, ly] = stroke.pts[stroke.pts.length - 1], d = Math.hypot(p.x - lx, p.y - ly); if (d < 3) return;
       stroke.pts.push([p.x, p.y]); stroke.len += d; stroke.pl.setAttribute('points', stroke.pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' '));
-      const r = stroke.t, tot = (r.dataset.ink = (+r.dataset.ink || 0) + d);
-      if (tot > 160) mark('r' + r.dataset.r);   // enough scribbling counts as colored in
+      paint(+stroke.t.dataset.r, p.x, p.y); mark('r' + stroke.t.dataset.r);
     };
     pad.onpointermove = e => allMoves(e).forEach(moveTo);
     pad.onpointerup = pad.onpointercancel = () => { down = false;
-      if (stroke && stroke.len < 10) { stroke.t.querySelector('.rf').setAttribute('fill', col); mark('r' + stroke.t.dataset.r); }  // a tap fills the whole shape
+      if (stroke && stroke.tap && stroke.len < 10) { const i = +stroke.t.dataset.r; stroke.t.querySelector('.rf').setAttribute('fill', col); cells[i].forEach(k => painted[i].add(k)); mark('r' + i); }  // a tap fills the whole shape
       stroke = null;
     };
     const tone = () => { try { L().chime(); } catch (e) {} };
@@ -1231,5 +1382,5 @@ function drawEnd(set) {
   talk('Hooray! You drew it all!', my);
 }
 
-window.WORLDS = { mushrooms, home, farm, blocks, myDay, drawStart, places, cafe, ice, bath, toilet, teeth, air, shop, hive, park, kitchen, list: WORLDS };
+window.WORLDS = { grow, mushrooms, home, farm, blocks, myDay, drawStart, places, cafe, ice, bath, toilet, teeth, air, shop, hive, park, kitchen, list: WORLDS };
 })();
