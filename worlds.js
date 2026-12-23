@@ -502,7 +502,7 @@ function mushrooms() {
   const sc = $('#mb'), ctl = $('#mc');
   const dots = () => $('#wdots').innerHTML = kinds.map((_, j) => `<i class="${j < ri ? 'on' : j === ri ? 'now' : ''}"></i>`).join('');
   const ask = t => { setSay(t); talk(lead ? `${lead} ${t}` : t, my); lead = ''; };
-  const next = async words => { L().chime(); setSay(words); lead = words; ctl.innerHTML = ''; sc.onclick = sc.onpointerdown = sc.onpointermove = sc.onpointerup = null; await sleep(900); if (my !== wf) return; ri++; run(); };
+  const next = async words => { L().chime(); setSay(words); ctl.innerHTML = ''; sc.onclick = sc.onpointerdown = sc.onpointermove = sc.onpointerup = null; hush(); await say(words); await sleep(300); if (my !== wf) return; ri++; run(); };
   const run = () => { if (my !== wf) return; dots(); if (ri >= kinds.length) return end(); ({ count, basket, half, sum })[kinds[ri]](); };
   // three number buttons; the right one moves on
   const numbers = (n, words, onRight) => {
@@ -512,7 +512,7 @@ function mushrooms() {
       if (+b.dataset.n === n) { onRight && onRight(); return next(words); }
       L().boop(); b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong');
       if (L().S.errorless) ctl.querySelectorAll('[data-n]').forEach(x => +x.dataset.n === n ? x.classList.add('glow') : x.classList.add('faded'));
-      talk(`That is ${b.dataset.n}. Let's count again.`, my);
+      talk(`That's ${b.dataset.n}. Count again.`, my);
     });
   };
   // 1. tap each mushroom to count it, then pick how many
@@ -524,8 +524,8 @@ function mushrooms() {
         + (h >= 0 ? `<g transform="translate(${at[h][0] + 4} ${at[h][1] - 8})">${HAND}</g>` : ''); };
     draw(); ctl.innerHTML = '';
     sc.onclick = e => { const g = e.target.closest('[data-i]'); if (!g || num[g.dataset.i]) return; num[g.dataset.i] = ++k; draw(); L().chime(); hush(); say(String(k));
-      if (k === n) { sc.onclick = null; setTimeout(() => { if (my !== wf) return; ask('How many mushrooms?'); numbers(n, `Yes! ${n} mushrooms!`); }, 700); } };
-    ask('Let\'s count the mushrooms. Tap each one.');
+      if (k === n) { sc.onclick = null; setTimeout(() => { if (my !== wf) return; ask('How many?'); numbers(n, `Yes, ${n}!`); }, 700); } };
+    ask('Tap and count.');
   }
   // 2. drag the right number of mushrooms into each basket. Starts with 3 to 5 mushrooms; one more each time, up to 9.
   function basket() {
@@ -542,7 +542,7 @@ function mushrooms() {
         // until the first drop, a hand shows the way: from a mushroom down into the glowing basket
         + (!shown && left[0] && b >= 0 ? `<g style="pointer-events:none"><animateTransform attributeName="transform" type="translate" values="${left[0][0]} ${left[0][1]};${bx[b]} 190;${bx[b]} 190" keyTimes="0;.7;1" dur="2s" repeatCount="indefinite"/>${HAND}</g>` : '');
     };
-    const askB = () => { const b = cur(); ask(`Drag ${want[b]} ${want[b] === 1 ? 'mushroom' : 'mushrooms'} into ${b === 0 ? 'this' : 'the next'} basket.`); };
+    const askB = () => { const b = cur(); ask(b === 0 ? `Put ${want[b]} in this basket.` : `Now ${want[b]} in this one.`); };
     const svgPt = e => { const p = sc.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(sc.getScreenCTM().inverse()); };
     draw(); ctl.innerHTML = ''; noScroll(sc);
     sc.onpointerdown = e => {
@@ -555,9 +555,9 @@ function mushrooms() {
       if (!drag) return; const p = svgPt(e); drag = null;
       const i = bx.findIndex(x => Math.abs(p.x - x) < 60 && p.y > 140);
       if (i < 0) return draw();                                    // dropped outside: back to the pile
-      if (have[i] >= want[i]) { L().boop(); draw(); return talk(`That basket has ${want[i]} already.`, my); }
+      if (have[i] >= want[i]) { L().boop(); draw(); return talk("That one's full.", my); }
       have[i]++; pile--; shown = true; L().chime(); hush(); say(String(have[i])); draw();
-      if (cur() < 0) { sc.onpointerdown = sc.onpointermove = sc.onpointerup = null; return setTimeout(() => next(`Great job! ${want.join(', ')}. Every basket is right!`), 600); }
+      if (cur() < 0) { sc.onpointerdown = sc.onpointermove = sc.onpointerup = null; return setTimeout(() => next('All full!'), 600); }
       if (have[i] === want[i]) setTimeout(() => { if (my === wf) askB(); }, 700);
     };
     askB();
@@ -582,18 +582,18 @@ function mushrooms() {
         if (ys.length && Math.max(...ys) - Math.min(...ys) > 80) {   // a slice right through the mushroom
           cut = true; pts = null; L().chime();
           sc.innerHTML = MBG + MON + big(-18, 'L', 'data-h="L" style="cursor:pointer"') + big(18, 'R', 'data-h="R" style="cursor:pointer"');
-          ask('Two pieces, the same size. Each piece is one half! Give one half to the monster.');
+          ask('Two halves! Give one to the monster.');
         }
       };
       sc.onpointerup = sc.onpointercancel = () => { pts = null; const t = sc.querySelector('#mtrail'); if (t) t.setAttribute('d', ''); };
       sc.onclick = async e => {
         const g = cut && e.target.closest('[data-h]'); if (!g) return; sc.onclick = null;
         const x0 = g.dataset.h === 'L' ? 132 : 168; g.style.transform = `translate(${x0}px, 150px) scale(3)`; void g.getBoundingClientRect(); g.style.transition = 'transform .9s ease-in-out'; g.style.transform = `translate(${g.dataset.h === 'L' ? 262 : 232}px, 160px) scale(1.3)`; L().chime();
-        await sleep(900); if (my === wf) next('Half for the monster, half for you. Two halves make one whole mushroom!');
+        await sleep(900); if (my === wf) next('Yum! Two halves make one.');
       };
-      ask('Here is one mushroom. Slide your finger down the line to cut it in half.');
+      ask('Slide down to cut.');
     } else {
-      const each = 1 + rnd(4), n = each * 2, got = [0, 0]; let left = n;
+      let bag = store('ll-share') || []; if (!bag.length) bag = shuffle([2, 4, 6, 8]); const n = bag.pop(), each = n / 2, got = [0, 0]; store('ll-share', bag); let left = n;
       const plate = (x, who) => `<ellipse cx="${x}" cy="262" rx="62" ry="16" fill="#fff" stroke="#C9CED6" stroke-width="2"/><text x="${x}" y="296" font-size="15" font-weight="800" text-anchor="middle" fill="#6E6A80">${who}</text>`;
       const draw = () => sc.innerHTML = MBG + `<g transform="translate(78 150) scale(.7)">${ART.monster ? ART.monster.svg : ''}</g><text x="268" y="168" font-size="52" text-anchor="middle">🧒</text>` + plate(78, 'Monster') + plate(268, 'You')
         + [0, 1].map(p => Array.from({ length: got[p] }, (_, j) => MU((p ? 268 : 78) - (Math.min(got[p], 4) - 1) * 13 + (j % 4) * 26, 250 - Math.floor(j / 4) * 16, .7)).join('')).join('')
@@ -601,10 +601,10 @@ function mushrooms() {
       draw(); ctl.innerHTML = '';
       sc.onclick = e => {
         if (!e.target.closest('[data-i]')) return;
-        const p = got[0] <= got[1] ? 0 : 1; got[p]++; left--; draw(); L().chime(); hush(); say(p ? 'One for you.' : 'One for the monster.');
-        if (!left) { sc.onclick = null; setTimeout(() => next(`${each} for the monster and ${each} for you. Half of ${n} is ${each}!`), 900); }
+        const p = got[0] <= got[1] ? 0 : 1; got[p]++; left--; draw(); L().chime(); hush(); say(p ? 'You.' : 'Monster.');
+        if (!left) { sc.onclick = null; setTimeout(() => next(`${each} and ${each}. Half of ${n} is ${each}.`), 900); }
       };
-      ask(`Let's share ${n} mushrooms fairly. Half for the monster, half for you. Tap a mushroom.`);
+      ask(`Share ${n}. Tap one.`);
     }
   }
   // 4. add some more, or the monster eats some: how many now?
@@ -615,18 +615,18 @@ function mushrooms() {
       const a = 1 + rnd(5), b = 1 + rnd(Math.min(4, 9 - a)), n = a + b, at = mSpots(n, 20, 60, 310, 170);
       sc.innerHTML = MBG + at.map(([x, y], i) => i < a ? MU(x, y, 1.2) : `<g class="mgrow" style="animation-delay:${.9 + (i - a) * .35}s">${MU(x, y, 1.2)}</g>`).join('')
         + `<text id="meq" x="175" y="278" font-size="34" font-weight="800" text-anchor="middle" fill="#3D3B4F">${a} + ${b} = ?</text>`;
-      ask(`${a} ${a === 1 ? 'mushroom' : 'mushrooms'}. ${b} more ${b === 1 ? 'grows' : 'grow'}! How many mushrooms now?`);
-      numbers(n, `Yes! ${a} and ${b} make ${n}!`, () => sc.querySelector('#meq').textContent = `${a} + ${b} = ${n}`);
+      ask(`${a}, and ${b} more. How many?`);
+      numbers(n, `Yes, ${n}!`, () => sc.querySelector('#meq').textContent = `${a} + ${b} = ${n}`);
     } else {
       const a = 3 + rnd(6), b = 1 + rnd(Math.min(3, a - 1)), n = a - b, at = mSpots(a, 20, 60, 250, 170);
       sc.innerHTML = MBG + `<g transform="translate(312 120) scale(.62)">${ART.monster ? ART.monster.svg : ''}</g>` + at.map(([x, y], i) => i >= n ? `<g class="meat" style="animation-delay:${1 + (i - n) * .45}s">${MU(x, y, 1.15)}</g><g class="mout" style="animation-delay:${1 + (i - n) * .45}s" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(1.15)">${MSH_OUT}</g>` : MU(x, y, 1.15)).join('')
         + `<text id="meq" x="175" y="278" font-size="34" font-weight="800" text-anchor="middle" fill="#3D3B4F">${a} − ${b} = ?</text>`;
-      ask(`${a} mushrooms. The monster eats ${b}. Yum! How many are left?`);
-      numbers(n, `Yes! ${n} ${n === 1 ? 'mushroom is' : 'mushrooms are'} left!`, () => sc.querySelector('#meq').textContent = `${a} − ${b} = ${n}`);
+      ask(`${a}. Monster eats ${b}. How many left?`);
+      numbers(n, `Yes, ${n} left!`, () => sc.querySelector('#meq').textContent = `${a} − ${b} = ${n}`);
     }
   }
   function end() {
-    finish({ title: 'Mushroom math', msg: 'Super math! The mushrooms are happy!', art: MBG + mSpots(7, 30, 80, 290, 160).map(([x, y]) => MU(x, y, 1.3)).join(''), vb: '0 0 350 300', again: () => mushrooms() });
+    finish({ title: 'Mushroom math', msg: 'Super math!', art: MBG + mSpots(7, 30, 80, 290, 160).map(([x, y]) => MU(x, y, 1.3)).join(''), vb: '0 0 350 300', again: () => mushrooms() });
   }
   run();
 }
@@ -659,24 +659,24 @@ function grow() {
     $('#wchips').innerHTML = STEPS.map((c, k) => `<span class="${k < si ? 'done' : k === si ? 'now' : ''}">${k < si ? '✓' : c}</span>`).join('');
   };
   const ask = t => { setSay(t); talk(lead ? `${lead} ${t}` : t, my); lead = ''; };
-  const next = async words => { L().chime(); setSay(words); lead = words; ctl.innerHTML = ''; sc.onclick = sc.onpointerdown = sc.onpointermove = sc.onpointerup = sc.onpointercancel = null; await sleep(1000); if (my !== wf) return; si++; run(); };
+  const next = async words => { L().chime(); setSay(words); ctl.innerHTML = ''; sc.onclick = sc.onpointerdown = sc.onpointermove = sc.onpointerup = sc.onpointercancel = null; hush(); await say(words); await sleep(300); if (my !== wf) return; si++; run(); };
   const run = () => { if (my !== wf) return; [dig, sow, water, sun, bees, pick, done][si](); };
   // 1. tap each spot to dig a hole
   function dig() {
     const show = () => { const k = dug.indexOf(false); draw(k >= 0 ? finger(X[k] + 4, 244) : ''); };
-    show(); ask('Tap each spot to dig a little hole.');
+    show(); ask('Tap to dig.');
     sc.onclick = e => { const p = svgP(e), k = X.findIndex((x, i) => !dug[i] && Math.abs(p.x - x) < 32 && p.y > 196 && p.y < 284); if (k < 0) return;
-      dug[k] = true; L().chime(); hush(); say(String(dug.filter(Boolean).length)); show(); if (dug.every(Boolean)) next('Four little holes!'); };
+      dug[k] = true; L().chime(); hush(); say(String(dug.filter(Boolean).length)); show(); if (dug.every(Boolean)) next('Four holes!'); };
   }
   // 2. drag seeds from the packet into the holes
   function sow() {
     const show = () => { const k = seeded.indexOf(false), shown = seeded.some(Boolean);
       draw(T(60, 110, 1, G.packet) + (drag ? T(drag.x, drag.y, 1.6, G.seed) : '') + (!shown && !drag && k >= 0 ? finger(0, 0, `60 110;${X[k]} 230;${X[k]} 230`) : '')); };
-    show(); ask('Drag a seed from the packet into each hole.');
+    show(); ask('A seed in each hole.');
     sc.onpointerdown = e => { const p = svgP(e); if (Math.hypot(p.x - 60, p.y - 110) > 44) return; try { sc.setPointerCapture(e.pointerId); } catch (err) {} drag = { x: p.x, y: p.y }; show(); };
     sc.onpointermove = e => { if (!drag) return; const p = svgP(e); drag = { x: p.x, y: p.y }; show(); };
     sc.onpointerup = sc.onpointercancel = () => { if (!drag) return; const k = X.findIndex((x, i) => !seeded[i] && Math.abs(drag.x - x) < 34 && drag.y > 190 && drag.y < 290); drag = null;
-      if (k >= 0) { seeded[k] = true; L().chime(); hush(); say(`${seeded.filter(Boolean).length}`); } show(); if (seeded.every(Boolean)) next('All the seeds are in. Night night, seeds!'); };
+      if (k >= 0) { seeded[k] = true; L().chime(); hush(); say(`${seeded.filter(Boolean).length}`); } show(); if (seeded.every(Boolean)) next('Seeds in!'); };
   }
   // 3. move the watering can over each seed until it sprouts
   function water() {
@@ -685,26 +685,26 @@ function grow() {
       draw(T(at[0], at[1], 1, G.can) + (held ? T(at[0], at[1], 1, G.drops) : '') + (!held && k >= 0 ? finger(296, 156) : '')
         + (k >= 0 ? `<ellipse cx="${X[k]}" cy="236" rx="24" ry="13" fill="none" stroke="#4F8FD9" stroke-width="3" stroke-dasharray="7 6" class="glowo"/>` : ''));
       $('#gprog').style.width = (stage.filter(Boolean).length / X.length * 100) + '%'; };
-    show(); ask('Pick up the watering can. Water each seed!');
+    show(); ask('Water the seeds.');
     sc.onpointerdown = e => { const p = svgP(e); try { sc.setPointerCapture(e.pointerId); } catch (err) {} held = [p.x, p.y]; show(); };
     sc.onpointermove = e => { if (!held) return; const p = svgP(e); held = [p.x, p.y];
       const wx = p.x - 55, wy = p.y + 38, k = X.findIndex((x, i) => !stage[i] && Math.abs(wx - x) < 30 && Math.abs(wy - 234) < 40);
-      if (k >= 0 && (wet[k] += .07) >= 1) { stage[k] = 'sprout'; L().chime(); hush(); say('A sprout!'); }
-      show(); if (stage.every(Boolean)) { held = null; show(); next('Every seed has sprouted!'); } };
+      if (k >= 0 && (wet[k] += .07) >= 1) { stage[k] = 'sprout'; L().chime(); hush(); say('Sprout!'); }
+      show(); if (stage.every(Boolean)) { held = null; show(); next("They're growing!"); } };
     sc.onpointerup = sc.onpointercancel = () => { held = null; show(); };
   }
   // 4. tap the cloud away: sunshine makes leaves and flowers
   function sun() {
-    draw(finger(248, 90)); ask('The plants need sunshine. Tap the cloud away!');
+    draw(finger(248, 90)); ask('Tap the cloud away!');
     sc.onclick = async e => { if (!e.target.closest('#gcloud')) return; sc.onclick = null; L().chime();
       sc.querySelector('#gcloud').style.transform = 'translateX(200px)'; await sleep(900); if (my !== wf) return;
       sunny = true; stage.fill('leaves'); draw(); hush(); say('Leaves!'); await sleep(1200); if (my !== wf) return;
-      stage.fill('flower'); draw(); next('Leaves, and then flowers!'); };
+      stage.fill('flower'); draw(); next('Flowers!'); };
   }
   // 5. tap the bee: it visits every flower, and each flower turns into a little green strawberry
   function bees() {
     const BEE = () => `<g id="gbee" transform="translate(${bee[0]} ${bee[1]})" style="cursor:pointer">${G.bee}<circle r="22" fill="transparent"/></g>`;
-    draw(BEE() + finger(bee[0] + 6, bee[1] + 10)); ask('Tap the bee. It will visit every flower!');
+    draw(BEE() + finger(bee[0] + 6, bee[1] + 10)); ask('Tap the bee.');
     sc.onclick = async e => { if (!e.target.closest('#gbee')) return; sc.onclick = null; L().chime();
       const stops = X.flatMap((x, i) => [[x - 12.6, 218, i, 0], [x + 13.5, 222, i, 1]]);
       for (const [fx, fy, i, k] of stops) {
@@ -712,8 +712,8 @@ function grow() {
         await new Promise(res => { const step = now => { const t = Math.min(1, (now - t0) / 450); bee = [x0 + (fx - x0) * t, y0 + (fy - y0) * t - Math.sin(t * Math.PI) * 20]; draw(BEE()); t < 1 && my === wf ? requestAnimationFrame(step) : res(); }; requestAnimationFrame(step); });
         if (my !== wf) return; green[i][k] = false; draw(BEE()); await sleep(150);
       }
-      hush(); say('Buzz buzz! Little green strawberries!'); await sleep(1600); if (my !== wf) return;
-      stage.fill('red'); bee = [40, 70]; draw(); next('The sun makes them red and sweet!');
+      setSay('Buzz buzz! Green strawberries!'); hush(); await say('Buzz buzz! Green strawberries!'); await sleep(400); if (my !== wf) return;
+      stage.fill('red'); bee = [40, 70]; draw(); next("Now they're red!");
     };
   }
   // 6. drag each red strawberry into the basket, counting, then say how many
@@ -721,7 +721,7 @@ function grow() {
     const n = berries.length;
     const basket = () => T(70, 110, 1, G.basket) + Array.from({ length: picked }, (_, j) => T(48 + (j % 4) * 14, 98 - Math.floor(j / 4) * 9, .8, G.berryR)).join('');
     const show = () => { const b = berries.find(x => !x.got); draw(basket() + (drag ? T(drag.x, drag.y, 1.2, G.berryR) : '') + (!picked && !drag && b ? finger(0, 0, `${b.x} ${b.y};70 104;70 104`) : '')); };
-    show(); ask('Pick the red strawberries! Drag each one into the basket.');
+    show(); ask('Put them in the basket.');
     sc.onpointerdown = e => { const g = e.target.closest('[data-b]'); if (!g) return; try { sc.setPointerCapture(e.pointerId); } catch (err) {} const p = svgP(e); drag = berries[+g.dataset.b]; drag.x0 = drag.x; drag.y0 = drag.y; drag = Object.assign(drag, {}); drag.dx = p.x; drag.dy = p.y; dragAt(p); };
     const dragAt = p => { drag.x = p.x; drag.y = p.y; show(); };
     sc.onpointermove = e => { if (drag) dragAt(svgP(e)); };
@@ -729,18 +729,18 @@ function grow() {
       if (Math.abs(b.x - 70) < 52 && b.y > 60 && b.y < 160) { b.got = true; picked++; L().chime(); hush(); say(String(picked)); }
       b.x = b.x0; b.y = b.y0; show();
       if (picked === n) { sc.onpointerdown = sc.onpointermove = sc.onpointerup = null;
-        setTimeout(() => { if (my !== wf) return; ask('How many strawberries did we pick?');
+        setTimeout(() => { if (my !== wf) return; ask('How many?');
           const o = new Set([n]); while (o.size < 3) { const v = n + [-2, -1, 1, 2][rnd(4)]; if (v >= 1 && v <= 9) o.add(v); }
           ctl.innerHTML = `<div class="m-nums">${shuffle([...o]).map(v => `<button data-n="${v}">${v}</button>`).join('')}</div>`;
-          ctl.querySelectorAll('[data-n]').forEach(btn => btn.onclick = () => { if (+btn.dataset.n === n) return next(`Yes! ${n} strawberries!`);
-            L().boop(); btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); talk(`That is ${btn.dataset.n}. Let's count again.`, my); });
+          ctl.querySelectorAll('[data-n]').forEach(btn => btn.onclick = () => { if (+btn.dataset.n === n) return next(`Yes, ${n}!`);
+            L().boop(); btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); talk(`That's ${btn.dataset.n}. Count again.`, my); });
         }, 700); } };
   }
   function done() {
     store('ll-patch', true);
     stage.fill('red'); berries.forEach(b => b.got = false); green.forEach(g => g.fill(false));
     draw(); const art = sc.innerHTML;
-    finish({ title: 'Strawberry patch', msg: 'We grew strawberries! Now they grow on the farm. Yum!', art, vb: '0 0 350 300', again: () => grow() });
+    finish({ title: 'Strawberry patch', msg: 'We grew strawberries! Yum!', art, vb: '0 0 350 300', again: () => grow() });
   }
   run();
 }
