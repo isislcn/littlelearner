@@ -56,6 +56,10 @@ const css = `
 .w-drag{position:fixed;z-index:9;pointer-events:none;width:90px;height:90px;transform:translate(-50%,-60%)}
 .glowo{animation:glo 1.1s ease-in-out infinite}
 .halo{animation:halo 3.6s ease-in-out infinite}
+.m-ctl{flex:none;min-height:96px}.m-nums{display:flex;gap:12px}.m-nums button{flex:1;height:92px;border-radius:24px;background:#fff;font-size:48px;font-weight:800;box-shadow:0 5px 0 rgba(61,59,79,.08);border:4px solid transparent}.m-nums button.wrong{animation:wig .4s}.m-nums button.glow{border-color:#F2C94C;animation:pop 1.2s ease-in-out infinite}.m-nums button.faded{opacity:.3}
+.mgrow{transform-box:fill-box;transform-origin:50% 100%;animation:mgrow .7s ease-out both}@keyframes mgrow{from{transform:scale(0)}to{transform:scale(1)}}
+.meat{animation:meat .6s ease-in both}@keyframes meat{to{opacity:0;transform:translateX(30px) scale(.3)}}
+.meat,.mgrow{transform-box:fill-box}
 .k-ctl{flex:none;display:flex;flex-direction:column;gap:6px;min-height:0}
 .k-ctl.k-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.k-ctl.k-grid .w-card .w-pic{height:clamp(52px,9dvh,84px)}
 .k-ctl.k-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -127,7 +131,8 @@ const builtGet = () => store('ll-farm') || {};
 const bbOf = pieces => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; pieces.forEach(p => { const [x, y, w, h] = p.bb; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); }); return [x0, y0, x1 - x0, y1 - y0]; };
 const fitInto = (pieces, cx, cy, W, H) => { const [x, y, w, h] = bbOf(pieces), s = Math.min(W / w, H / h); return T(cx - (x + w / 2) * s, cy - (y + h / 2) * s, s, pieces.map(p => p.svg).join('')); };
 const spotSvg = (id, x, y, label) => `<g class="spot" data-spot="${id}"><rect x="${x - 62}" y="${y - 38}" width="124" height="76" rx="22" fill="#FFFFFF" fill-opacity=".55" stroke="#8A85A0" stroke-width="3" stroke-dasharray="9 7"/><circle cx="${x}" cy="${y - 8}" r="14" fill="#fff"/><path d="M${x - 7} ${y - 8}h14M${x} ${y - 15}v14" stroke="#4F6FA8" stroke-width="3.5" stroke-linecap="round"/><text x="${x}" y="${y + 24}" text-anchor="middle" font-size="15" font-weight="700" fill="#3D3B4F">${label}</text></g>`;
-const HOUSE_GO = { shop: () => shop(farm), hive: () => hive(), carrot: () => blocks(), kitchen: () => kitchen(), park: () => park() };
+const HOUSE_GO = { shop: () => shop(farm), hive: () => hive(), carrot: () => blocks(), kitchen: () => kitchen(), park: () => park(), mush: () => mushrooms() };
+if (window.BUILDS && BUILDS.castle) BUILDS.castle.name = 'princess house';
 function farm(justBuilt) {
   const my = ++wf; hush();
   const built = builtGet(), F = FARM2;
@@ -152,13 +157,43 @@ function farm(justBuilt) {
 // Train and race tracks come in styles, from 5 parts up to 8: each build picks the next style.
 function build(id) {
   const B = TRACKS[id] || BUILDS[id];
-  let pieces = id === 'castle' ? CASTLE_PIECES : B.pieces, vb = '0 0 330 260', nextStyle = null;
+  let pieces = id === 'castle' ? CASTLE_PIECES : B.pieces, vb = '0 0 330 260', nextStyle = null, style = null;
   if (TRACKS[id]) {
     const st = store('ll-tracks') || {}, i = ((st[id] ?? -1) + 1) % B.styles.length;
-    pieces = B.styles[i].pieces; vb = '0 0 330 160'; nextStyle = () => { const s2 = store('ll-tracks') || {}; s2[id] = i; store('ll-tracks', s2); };
+    style = B.styles[i]; pieces = style.pieces; vb = '0 0 330 160'; nextStyle = () => { const s2 = store('ll-tracks') || {}; s2[id] = i; store('ll-tracks', s2); };
   }
   builder({ title: cap(B.name), name: B.name, bg: B.bg, pieces, vb, back: farm,
-    done: async my => { const b = builtGet(); b[id] = true; store('ll-farm', b); nextStyle && nextStyle(); await sleep(1600); if (my === wf) farm(id); } });
+    done: async my => { const b = builtGet(); b[id] = true; store('ll-farm', b); nextStyle && nextStyle();
+      if (style) await runLap(style, pieces, id === 'train' ? 'Choo choo! All aboard!' : 'Ready, set, go! Vroom!', my);
+      await sleep(style ? 500 : 1600); if (my === wf) farm(id); } });
+}
+// Once a track is built, the train (engine + wagon) or the race car drives one lap round it, seen from the side.
+function runLap(style, pieces, words, my) {
+  const svg = $('#wboard'); if (!svg || !style.lap) return Promise.resolve();
+  const veh = pieces.filter(p => p.veh);
+  veh.forEach(p => { const g = svg.querySelector(`[data-id="${p.id}"]`); if (g) g.style.display = 'none'; });
+  const NS = 'http://www.w3.org/2000/svg', path = document.createElementNS(NS, 'path');
+  path.setAttribute('d', style.lap); path.setAttribute('fill', 'none'); svg.appendChild(path);
+  const len = path.getTotalLength();
+  // start where the vehicle was standing
+  let d0 = 0; if (veh[0]) { let best = 1e9; for (let d = 0; d < len; d += 4) { const q = path.getPointAtLength(d), e = Math.hypot(q.x - veh[0].veh[0], q.y - veh[0].veh[1]); if (e < best) { best = e; d0 = d; } } }
+  const riders = style.riders.map(r => { const g = document.createElementNS(NS, 'g'); g.innerHTML = r; svg.appendChild(g); return { g, face: 1 }; });
+  const gap = 46, ms = Math.max(3200, Math.min(6000, len / .11));
+  talk(words, my);
+  return new Promise(res => {
+    const t0 = performance.now();
+    const step = now => {
+      if (my !== wf) return res();
+      const t = Math.min(1, (now - t0) / ms), e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      riders.forEach((r, k) => {
+        const d = ((d0 + e * len - k * gap) % len + len) % len, a = path.getPointAtLength(d), b = path.getPointAtLength((d + 3) % len);
+        if (Math.abs(b.x - a.x) > .4) r.face = b.x < a.x ? -1 : 1;
+        r.g.setAttribute('transform', `translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) scale(${r.face} 1)`);
+      });
+      if (t < 1) requestAnimationFrame(step); else setTimeout(res, 400);
+    };
+    requestAnimationFrame(step);
+  });
 }
 // One finish screen for the farm games.
 function finish({ title, msg, art, vb, again, back = farm, backLabel = 'Back to farm' }) {
@@ -171,7 +206,10 @@ function finish({ title, msg, art, vb, again, back = farm, backLabel = 'Back to 
 /* Bee hive: copy the honeycomb picture, one hexagon at a time. Two rounds a visit; after two visits, one tile more (3 to 6). */
 function hive(round = 0, last) {
   const p = store('ll-hive') || { level: 3, wins: 0 }, n = Math.min(p.level + round, 6);
-  const pool = HIVE.cards.filter(c => c.n === n && c.name !== last), c = pool[rnd(pool.length)] || HIVE.cards[0];
+  // go through every card of this size before any comes back
+  const seen = store('ll-hive-seen') || [], size = HIVE.cards.filter(c => c.n === n && c.name !== last);
+  let pool = size.filter(c => !seen.includes(c.name)); if (!pool.length) { pool = size; store('ll-hive-seen', seen.filter(x => !size.some(c => c.name === x))); }
+  const c = pool[rnd(pool.length)] || HIVE.cards[0]; store('ll-hive-seen', [...(store('ll-hive-seen') || []).filter(x => x !== c.name), c.name]);
   const name = c.name.charAt(0).toLowerCase() + c.name.slice(1);
   builder({ title: 'Bee hive', name, bg: HIVE.bg, pieces: c.pieces, vb: '0 0 350 300', back: farm,
     done: async my => {
@@ -383,7 +421,7 @@ function builder({ title, name, bg, pieces, vb, back, done, levelNote }) {
     : p.ol
     ? `<g class="${glow ? 'halo' : ''}" style="${glow ? HALO : ''}" ${glow ? '' : `opacity="${p.oln ? .4 : .7}"`}>${p.ol}</g>`
     : (glow ? `<g class="halo" style="${HALO}"><g opacity=".5" style="filter:grayscale(1)">${p.svg}</g></g>` : `<g opacity=".2" style="filter:grayscale(1)">${p.svg}</g>`);
-  screen(`<header class="w-head"><button class="ib" id="whome" aria-label="Back">🏠</button><div class="w-dots" id="wdots"></div><button class="w-rt" id="wback">Map</button></header>
+  screen(`<header class="w-head"><button class="ib" id="whome" aria-label="Back">🏠</button><div class="w-dots" id="wdots"></div><button class="w-rt" id="wback">Farm</button></header>
     <div class="w-model"><svg viewBox="${mx - 8} ${my0 - 8} ${mw + 16} ${mh + 16}" aria-hidden="true">${pieces.map(p => p.svg).join('')}</svg><div><small>Look! Make this:</small><b>${esc(cap(name))}</b></div></div>
     <div class="w-say" id="wsay"></div>
     <svg class="w-board" id="wboard" viewBox="${vb}" preserveAspectRatio="xMidYMid meet"></svg>
@@ -392,7 +430,7 @@ function builder({ title, name, bg, pieces, vb, back, done, levelNote }) {
   const draw = () => {
     const n = next();
     $('#wdots').innerHTML = pieces.map((p, i) => `<i class="${placed.has(p.id) ? 'on' : p === n ? 'now' : ''}"></i>`).join('');
-    $('#wboard').innerHTML = bg + pieces.map(p => placed.has(p.id) ? `<g class="${p.id === justPlaced ? 'popin' : ''}">${p.svg}</g>` : outline(p, p === n)).join('');
+    $('#wboard').innerHTML = bg + pieces.map(p => placed.has(p.id) ? `<g data-id="${p.id}" class="${p.id === justPlaced ? 'popin' : ''}">${p.svg}</g>` : outline(p, p === n)).join('');
     // one button for each kind of piece (8 track pieces are only 3 or 4 kinds)
     const shown = []; tray.forEach(id => { if (!shown.some(x => byId(x).label === byId(id).label)) shown.push(id); });
     $('#wtray').innerHTML = shown.map(id => { const p = byId(id), [x, y, w, h] = p.bb, m = Math.max(w, h) * .08; return `<button data-p="${id}" aria-label="${esc(p.label)}"><svg viewBox="${x - m} ${y - m} ${w + 2 * m} ${h + 2 * m}" aria-hidden="true">${p.svg}</svg></button>`; }).join('');
@@ -432,29 +470,153 @@ function builder({ title, name, bg, pieces, vb, back, done, levelNote }) {
   draw(); ask(true);
 }
 
-/* Carrot house: block building. Starts with 3 blocks; two wins move up a level, to 5. */
+/* Mushroom math: 3 rounds, each a different kind picked from 4: count them, fill the number baskets,
+   halves (cut one in half, or share fairly), and adding or taking away up to 10. */
+const MSH = '<path d="M-7 0 Q-9 16 -6 22 Q0 25 6 22 Q9 16 7 0Z" fill="#F6ECDC" stroke="#B8A58A" stroke-width="1.2"/>'
+  + '<path d="M-22 2 C -26 -6, -18 -22, 0 -22 C 18 -22, 26 -6, 22 2 C 12 6, -12 6, -22 2Z" fill="#E0484F" stroke="#8E1A24" stroke-width="1.2"/>'
+  + '<circle cx="-10" cy="-10" r="3.4" fill="#FFF6EE"/><circle cx="5" cy="-15" r="2.8" fill="#FFF6EE"/><circle cx="12" cy="-5" r="2.4" fill="#FFF6EE"/><circle cx="-2" cy="-4" r="2" fill="#FFF6EE"/>';
+const MU = (x, y, s = 1.25, attr = '') => `<g ${attr} transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})" style="cursor:pointer">${MSH}</g>`;
+const MBG = '<rect width="350" height="300" rx="22" fill="#D3EDBD"/><ellipse cx="175" cy="300" rx="230" ry="60" fill="#BFE0A3"/>'
+  + [[30, 40], [300, 30], [60, 270], [320, 250], [170, 22]].map(([x, y]) => `<path d="M${x} ${y} l3 -9 l3 9 M${x + 7} ${y} l3 -7 l3 7" stroke="#8CC46E" stroke-width="2" fill="none"/>`).join('');
+const MBASKET = (x, y, n, on) => `<g transform="translate(${x} ${y})">${on ? `<ellipse cx="0" cy="6" rx="52" ry="40" fill="#fff" opacity=".7" class="halo" style="${HALO}"/>` : ''}`
+  + '<path d="M-40 -8 H40 L32 30 Q30 36 22 36 H-22 Q-30 36 -32 30Z" fill="#C98D5C" stroke="#7A4A28" stroke-width="2"/>'
+  + '<path d="M-36 4 H36 M-34 18 H34 M-20 -8 L-16 36 M0 -8 V36 M20 -8 L16 36" stroke="#9C6A3A" stroke-width="2"/><path d="M-30 -8 Q0 -46 30 -8" stroke="#7A4A28" stroke-width="5" fill="none"/>'
+  + `<circle cx="0" cy="56" r="17" fill="#fff" stroke="#4F6FA8" stroke-width="3"/><text x="0" y="66" font-size="26" font-weight="800" text-anchor="middle" fill="#3D3B4F">${n}</text></g>`;
+const mSpots = (n, x0, y0, w, h) => { const rows = n <= 5 ? 1 : 2, per = Math.ceil(n / rows), out = [];
+  for (let i = 0; i < n; i++) { const r = Math.floor(i / per), c = i % per, inRow = r === rows - 1 ? n - per * (rows - 1) : per; out.push([x0 + w * (c + .5) / inRow, y0 + (rows === 1 ? h / 2 : h * (r + .5) / rows)]); } return out; };
+function mushrooms() {
+  const my = ++wf; hush();
+  const kinds = pickN(['count', 'basket', 'half', 'sum'], 3); let ri = 0, lead = '';
+  screen(`<header class="w-head"><button class="ib" id="whome" aria-label="Home">🏠</button><div class="w-dots" id="wdots"></div><button class="w-rt" id="wback">Farm</button></header>
+    <div class="w-model"><svg viewBox="-30 -28 60 56" aria-hidden="true">${MSH}</svg><div><small>Mushroom math</small><b id="mtitle"></b></div></div>
+    <div class="w-say" id="wsay"></div><svg class="w-board" id="mb" viewBox="0 0 350 300" role="img" aria-label="Mushrooms"></svg><div class="m-ctl" id="mc"></div>`);
+  bindHome(); $('#wback').onclick = () => { hush(); farm(); };
+  const sc = $('#mb'), ctl = $('#mc');
+  const dots = () => $('#wdots').innerHTML = kinds.map((_, j) => `<i class="${j < ri ? 'on' : j === ri ? 'now' : ''}"></i>`).join('');
+  const ask = t => { setSay(t); talk(lead ? `${lead} ${t}` : t, my); lead = ''; };
+  const next = async words => { L().chime(); setSay(words); lead = words; ctl.innerHTML = ''; sc.onclick = null; await sleep(900); if (my !== wf) return; ri++; run(); };
+  const run = () => { if (my !== wf) return; dots(); if (ri >= kinds.length) return end(); ({ count, basket, half, sum })[kinds[ri]](); };
+  // three number buttons; the right one moves on
+  const numbers = (n, words, onRight) => {
+    const o = new Set([n]); while (o.size < 3) { const v = n + [-2, -1, 1, 2][rnd(4)]; if (v >= 1 && v <= 10) o.add(v); }
+    ctl.innerHTML = `<div class="m-nums">${shuffle([...o]).map(v => `<button data-n="${v}">${v}</button>`).join('')}</div>`;
+    ctl.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
+      if (+b.dataset.n === n) { onRight && onRight(); return next(words); }
+      L().boop(); b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong');
+      if (L().S.errorless) ctl.querySelectorAll('[data-n]').forEach(x => +x.dataset.n === n ? x.classList.add('glow') : x.classList.add('faded'));
+      talk(`That is ${b.dataset.n}. Let's count again.`, my);
+    });
+  };
+  // 1. tap each mushroom to count it, then pick how many
+  function count() {
+    $('#mtitle').textContent = 'Count them';
+    const n = 3 + rnd(6), at = mSpots(n, 20, 50, 310, 200).map(([x, y]) => [x + rnd(14) - 7, y + rnd(14) - 7]), num = []; let k = 0;
+    const draw = () => sc.innerHTML = MBG + at.map(([x, y], i) => MU(x, y, 1.3, `data-i="${i}"`) + (num[i] ? `<g class="popin"><circle cx="${x}" cy="${y - 36}" r="13" fill="#fff" stroke="#4F6FA8" stroke-width="2.5"/><text x="${x}" y="${y - 30}" font-size="17" font-weight="800" text-anchor="middle" fill="#3D3B4F">${num[i]}</text></g>` : '')).join('');
+    draw(); ctl.innerHTML = '';
+    sc.onclick = e => { const g = e.target.closest('[data-i]'); if (!g || num[g.dataset.i]) return; num[g.dataset.i] = ++k; draw(); L().chime(); hush(); say(String(k));
+      if (k === n) { sc.onclick = null; setTimeout(() => { if (my !== wf) return; ask('How many mushrooms?'); numbers(n, `Yes! ${n} mushrooms!`); }, 700); } };
+    ask('Let\'s count the mushrooms. Tap each one.');
+  }
+  // 2. put the right number of mushrooms in each basket
+  function basket() {
+    $('#mtitle').textContent = 'Fill the baskets';
+    const nb = 2 + rnd(2); let want; do { want = Array.from({ length: nb }, () => 1 + rnd(4)); } while (want.reduce((a, b) => a + b) > 10);
+    const bx = nb === 2 ? [105, 245] : [62, 175, 288], have = want.map(() => 0); let b = 0, pile = want.reduce((a, c) => a + c);
+    const draw = () => {
+      const left = mSpots(pile, 20, 40, 310, 90);
+      sc.innerHTML = MBG + want.map((n, i) => MBASKET(bx[i], 196, n, i === b) + Array.from({ length: have[i] }, (_, j) => MU(bx[i] - (Math.min(have[i], 4) - 1) * 11 + (j % 4) * 22, 186 - Math.floor(j / 4) * 14, .62)).join('')).join('')
+        + left.map(([x, y], i) => MU(x, y, 1.05, `data-i="${i}"`)).join('');
+    };
+    const askB = () => ask(`Put ${want[b]} ${want[b] === 1 ? 'mushroom' : 'mushrooms'} in ${b === 0 ? 'this' : 'the next'} basket.`);
+    draw(); ctl.innerHTML = '';
+    sc.onclick = e => {
+      if (!e.target.closest('[data-i]') || b >= nb) return;
+      have[b]++; pile--; L().chime(); hush(); say(String(have[b]));
+      if (have[b] === want[b]) { b++; draw(); if (b >= nb) { sc.onclick = null; return setTimeout(() => next(`Great job! ${want.join(', ')}. Every basket is right!`), 600); } setTimeout(() => { if (my === wf) askB(); }, 700); }
+      else draw();
+    };
+    askB();
+  }
+  // 3. halves: cut one mushroom into two halves, or share mushrooms fairly, half each
+  function half() {
+    $('#mtitle').textContent = 'Half';
+    const MON = `<g transform="translate(290 150) scale(.9)">${ART.monster ? ART.monster.svg : ''}</g>`;
+    if (rnd(2)) {
+      let cut = false;
+      const big = (dx, side, attr = '') => `<g ${attr} transform="translate(${150 + dx} 150) scale(3)"><clipPath id="mh${side}"><rect x="${side === 'L' ? -30 : 0}" y="-30" width="30" height="60"/></clipPath><g clip-path="url(#mh${side})">${MSH}</g></g>`;
+      sc.innerHTML = MBG + MON + `<g id="mwhole" style="cursor:pointer">${big(0, 'L')}${big(0, 'R')}</g><path id="mcutl" d="M150 70 V230" stroke="#3D3B4F" stroke-width="3" stroke-dasharray="8 7" class="glowo"/>`;
+      ctl.innerHTML = '';
+      sc.onclick = async e => {
+        if (!cut) { cut = true; L().chime();
+          sc.innerHTML = MBG + MON + big(-18, 'L', 'data-h="L" style="cursor:pointer" class="popin"') + big(18, 'R', 'data-h="R" style="cursor:pointer" class="popin"');
+          ask('Two pieces, the same size. Each piece is one half! Give one half to the monster.'); return; }
+        const g = e.target.closest('[data-h]'); if (!g) return; sc.onclick = null;
+        const x0 = g.dataset.h === 'L' ? 132 : 168; g.style.transform = `translate(${x0}px, 150px) scale(3)`; void g.getBoundingClientRect(); g.style.transition = 'transform .9s ease-in-out'; g.style.transform = `translate(${g.dataset.h === 'L' ? 262 : 232}px, 160px) scale(1.3)`; L().chime();
+        await sleep(900); if (my === wf) next('Half for the monster, half for you. Two halves make one whole mushroom!');
+      };
+      ask('Here is one mushroom. Tap it to cut it in half.');
+    } else {
+      const each = 1 + rnd(4), n = each * 2, got = [0, 0]; let left = n;
+      const plate = (x, who) => `<ellipse cx="${x}" cy="262" rx="62" ry="16" fill="#fff" stroke="#C9CED6" stroke-width="2"/><text x="${x}" y="296" font-size="15" font-weight="800" text-anchor="middle" fill="#6E6A80">${who}</text>`;
+      const draw = () => sc.innerHTML = MBG + `<g transform="translate(78 150) scale(.7)">${ART.monster ? ART.monster.svg : ''}</g><text x="268" y="168" font-size="52" text-anchor="middle">🧒</text>` + plate(78, 'Monster') + plate(268, 'You')
+        + [0, 1].map(p => Array.from({ length: got[p] }, (_, j) => MU((p ? 268 : 78) - (Math.min(got[p], 4) - 1) * 13 + (j % 4) * 26, 250 - Math.floor(j / 4) * 16, .7)).join('')).join('')
+        + mSpots(left, 30, 30, 290, 70).map(([x, y], i) => MU(x, y, 1, `data-i="${i}"`)).join('');
+      draw(); ctl.innerHTML = '';
+      sc.onclick = e => {
+        if (!e.target.closest('[data-i]')) return;
+        const p = got[0] <= got[1] ? 0 : 1; got[p]++; left--; draw(); L().chime(); hush(); say(p ? 'One for you.' : 'One for the monster.');
+        if (!left) { sc.onclick = null; setTimeout(() => next(`${each} for the monster and ${each} for you. Half of ${n} is ${each}!`), 900); }
+      };
+      ask(`Let's share ${n} mushrooms fairly. Half for the monster, half for you. Tap a mushroom.`);
+    }
+  }
+  // 4. add some more, or the monster eats some: how many now?
+  function sum() {
+    const add = rnd(2) === 0;
+    $('#mtitle').textContent = add ? 'Add' : 'Take away';
+    if (add) {
+      const a = 1 + rnd(5), b = 1 + rnd(Math.min(4, 10 - a)), n = a + b, at = mSpots(n, 20, 60, 310, 170);
+      sc.innerHTML = MBG + at.map(([x, y], i) => i < a ? MU(x, y, 1.2) : `<g class="mgrow" style="animation-delay:${.9 + (i - a) * .35}s">${MU(x, y, 1.2)}</g>`).join('')
+        + `<text id="meq" x="175" y="278" font-size="34" font-weight="800" text-anchor="middle" fill="#3D3B4F">${a} + ${b} = ?</text>`;
+      ask(`${a} ${a === 1 ? 'mushroom' : 'mushrooms'}. ${b} more ${b === 1 ? 'grows' : 'grow'}! How many mushrooms now?`);
+      numbers(n, `Yes! ${a} and ${b} make ${n}!`, () => sc.querySelector('#meq').textContent = `${a} + ${b} = ${n}`);
+    } else {
+      const a = 3 + rnd(6), b = 1 + rnd(Math.min(3, a - 1)), n = a - b, at = mSpots(a, 20, 60, 250, 170);
+      sc.innerHTML = MBG + `<g transform="translate(312 120) scale(.62)">${ART.monster ? ART.monster.svg : ''}</g>` + at.map(([x, y], i) => i >= n ? `<g class="meat" style="animation-delay:${1 + (i - n) * .45}s">${MU(x, y, 1.15)}</g>` : MU(x, y, 1.15)).join('')
+        + `<text id="meq" x="175" y="278" font-size="34" font-weight="800" text-anchor="middle" fill="#3D3B4F">${a} − ${b} = ?</text>`;
+      ask(`${a} mushrooms. The monster eats ${b}. Yum! How many are left?`);
+      numbers(n, `Yes! ${n} ${n === 1 ? 'mushroom is' : 'mushrooms are'} left!`, () => sc.querySelector('#meq').textContent = `${a} − ${b} = ${n}`);
+    }
+  }
+  function end() {
+    finish({ title: 'Mushroom math', msg: 'Super math! The mushrooms are happy!', art: MBG + mSpots(7, 30, 80, 290, 160).map(([x, y]) => MU(x, y, 1.3)).join(''), vb: '0 0 350 300', again: () => mushrooms() });
+  }
+  run();
+}
+
+/* Carrot house: block building. Starts at the settings level (3 blocks); "Next" goes up one: 3, 4, 5, then back to 3. */
 function blockProgress() {
   const S = L().S, start = S.blocks || 3;
-  let p = store('ll-blocks'); if (!p || p.start !== start) p = { start, level: start, wins: 0, last: '' };
+  let p = store('ll-blocks'); if (!p || p.start !== start) p = { start, level: start, last: '' };
   return p;
 }
-function blocks() {
-  const p = blockProgress(), models = BLOCKS[p.level].filter(m => m.name !== p.last), m = models[rnd(models.length)] || BLOCKS[p.level][0];
+function blocks(level) {
+  const p = blockProgress(); level = level || p.level;
+  const models = BLOCKS[level].filter(m => m.name !== p.last), m = models[rnd(models.length)] || BLOCKS[level][0];
   builder({ title: 'Carrot house', name: m.name, bg: BLOCK_BG, pieces: m.pieces, vb: '0 0 330 260', back: farm,
     done: async my => {
-      const q = blockProgress(); q.wins++; q.last = m.name; let up = false;
-      if (q.wins >= 2 && q.level < 5) { q.level++; q.wins = 0; up = true; }
-      store('ll-blocks', q); await sleep(500); if (my === wf) blocksDone(m, q, up);
+      const q = blockProgress(), nxt = level < 5 ? level + 1 : 3; q.level = nxt; q.last = m.name;
+      store('ll-blocks', q); await sleep(500); if (my === wf) blocksDone(m, level, nxt);
     } });
 }
-function blocksDone(m, q, up) {
+function blocksDone(m, level, nxt) {
   const my = ++wf;
-  screen(`${head('Carrot house', '<button class="w-rt" id="wback">Map</button>')}<div class="w-say">You built ${esc(m.name)}!</div>
+  screen(`${head('Carrot house', '<button class="w-rt" id="wback">Farm</button>')}<div class="w-say">You built ${esc(m.name)}!</div>
     <svg class="w-board" viewBox="0 0 330 260">${BLOCK_BG}${m.pieces.map(p => p.svg).join('')}</svg>
-    <div class="w-levels">${[3, 4, 5].map(n => `<span class="${n < q.level ? 'ok' : n === q.level ? 'now' : ''}">${n} blocks${n < q.level ? ' ✓' : ''}</span>`).join('')}</div>
-    <div class="w-btns"><button id="wagain">Again</button><button class="main" id="wfarm">Back to farm</button></div>`);
-  bindHome(); $('#wback').onclick = $('#wfarm').onclick = () => { hush(); farm(); }; $('#wagain').onclick = () => { hush(); blocks(); };
-  talk(up ? `You built ${m.name}! Next time, ${q.level} blocks!` : `You built ${m.name}!`, my);
+    <div class="w-levels">${[3, 4, 5].map(n => `<span class="${n < level ? 'ok' : n === level ? 'now' : ''}">${n} blocks${n <= level ? ' ✓' : ''}</span>`).join('')}</div>
+    <div class="w-btns"><button id="wnext">Next ›</button><button class="main" id="wfarm">Back to farm</button></div>`);
+  bindHome(); $('#wback').onclick = $('#wfarm').onclick = () => { hush(); farm(); }; $('#wnext').onclick = () => { hush(); blocks(nxt); };
+  L().fanfare(); talk(`You built ${m.name}!`, my);
 }
 
 /* =====================================================================
@@ -901,25 +1063,36 @@ function drawShell(set, r, q) {
     <div class="w-say" id="wsay">${esc(q)}</div><svg class="pad" id="pad" viewBox="0 0 330 500"></svg><div id="wfoot" style="flex:none"></div></div>`, 'dw');
   bindHome();
 }
-// Trace along a path, in order from the green dot. Calls onDone at the end, once about 85% of it is covered.
-function tracer(svg, pathEl, { onProgress, onDone, cursor }) {
+// iPhone: stop the page from treating a drawing finger as a scroll or zoom (that cancels the stroke part-way).
+const noScroll = el => { const stop = e => { if (e.cancelable) e.preventDefault(); }; el.addEventListener('touchstart', stop, { passive: false }); el.addEventListener('touchmove', stop, { passive: false }); };
+// every point of a fast finger move (iOS sends a few points per frame)
+const allMoves = e => (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]);
+// Trace along a path from the green dot. Like ABC tracing: ink goes wherever the finger goes, and the line counts as
+// done once most of it is covered, in order, with a finger-sized margin. Calls onDone at the end.
+function tracer(svg, pathEl, { onProgress, onDone }) {
   const len = pathEl.getTotalLength(), pts = [];
   for (let d = 0; d <= len; d += 6) { const p = pathEl.getPointAtLength(d); pts.push([p.x, p.y, false]); }
-  const trail = svg.querySelector('#trail'), cur = svg.querySelector('#cur');
-  let down = false, line = [], fin = false, reach = -1;
+  const trail = svg.querySelector('#trail'), cur = svg.querySelector('#cur'), NEAR = 40;
+  const ink = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  ['fill', 'none', 'stroke', trail.getAttribute('stroke'), 'stroke-width', trail.getAttribute('stroke-width'), 'stroke-linecap', 'round', 'stroke-linejoin', 'round'].forEach((v, i, a) => i % 2 || ink.setAttribute(v, a[i + 1]));
+  ink.setAttribute('id', 'ink'); trail.after(ink);
+  let down = false, d = '', fin = false, reach = -1, last = null;
   const toSvg = e => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); };
-  const at = e => {
-    const p = toSvg(e); cur.setAttribute('transform', `translate(${p.x} ${p.y})`); cur.style.display = '';
+  const hit = (x, y) => pts.forEach((q, i) => { if (i <= reach + 14 && Math.hypot(q[0] - x, q[1] - y) < NEAR) { q[2] = true; reach = Math.max(reach, i); } });
+  const at = p => {
+    cur.setAttribute('transform', `translate(${p.x} ${p.y})`); cur.style.display = '';
     if (!down || fin) return;
-    let near = false;
-    pts.forEach((q, i) => { if (i <= reach + 8 && Math.hypot(q[0] - p.x, q[1] - p.y) < 30) { q[2] = true; near = true; reach = Math.max(reach, i); } });
-    if (near) { line.push(`${p.x.toFixed(1)},${p.y.toFixed(1)}`); trail.setAttribute('points', line.join(' ')); }
+    // fill in between the last point and this one, so a quick stroke still counts every bit it passed over
+    const n = last ? Math.max(1, Math.ceil(Math.hypot(p.x - last.x, p.y - last.y) / 5)) : 1;
+    for (let j = 1; j <= n; j++) hit(last ? last.x + (p.x - last.x) * j / n : p.x, last ? last.y + (p.y - last.y) * j / n : p.y);
+    d += `${last ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)} `; ink.setAttribute('d', d); last = p;
     const k = pts.filter(q => q[2]).length / pts.length; onProgress && onProgress(k, pts);
-    if (k >= .85 && reach >= pts.length - 2) { fin = true; onDone(); }
+    if (k >= .8 && reach >= pts.length - 3) { fin = true; ink.setAttribute('d', ''); onDone(); }
   };
-  svg.onpointerdown = e => { down = true; svg.setPointerCapture && svg.setPointerCapture(e.pointerId); line.push(''); at(e); };
-  svg.onpointermove = at;
-  svg.onpointerup = svg.onpointercancel = () => { down = false; };
+  noScroll(svg);
+  svg.onpointerdown = e => { down = true; last = null; try { svg.setPointerCapture(e.pointerId); } catch (err) {} at(toSvg(e)); };
+  svg.onpointermove = e => allMoves(e).forEach(ev => at(toSvg(ev)));
+  svg.onpointerup = svg.onpointercancel = () => { down = false; last = null; };
 }
 async function drawRound(set, r, lead = '') {
   const lp = lead ? lead + ' ' : '';
@@ -966,24 +1139,33 @@ async function drawRound(set, r, lead = '') {
       if (filled.has(key)) return; filled.add(key); tone();
       if (!finished && filled.size >= C.regions.length + C.letters.length) { finished = true; L().fanfare(); setSay(C.done); hush(); await say(C.done); if (my === wf) drawEnd(set); }
     };
-    pad.onpointerdown = e => {
-      const p = toP(e), c = pad.querySelector('#cur'); c.style.display = ''; c.setAttribute('transform', `translate(${p.x} ${p.y})`);
-      const t = e.target.closest('[data-r],[data-l]'); if (!t || finished) return;
-      try { pad.setPointerCapture(e.pointerId); } catch (err) {}
+    noScroll(pad);
+    let down = false;
+    const shapeAt = e => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && pad.contains(el) ? el.closest('[data-r],[data-l]') : null; };
+    const begin = (e, t) => {
+      const p = toP(e);
       if (t.dataset.l !== undefined) { t.querySelector('text').setAttribute('fill', col); mark('l' + t.dataset.l); return; }
       const pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
       pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', col); pl.setAttribute('stroke-width', '18'); pl.setAttribute('stroke-linecap', 'round'); pl.setAttribute('stroke-linejoin', 'round');
       pl.setAttribute('points', `${p.x.toFixed(1)},${p.y.toFixed(1)}`); t.querySelector('.rs').appendChild(pl);
       stroke = { t, pl, pts: [[p.x, p.y]], len: 0 };
     };
-    pad.onpointermove = e => {
+    pad.onpointerdown = e => {
+      const p = toP(e), c = pad.querySelector('#cur'); c.style.display = ''; c.setAttribute('transform', `translate(${p.x} ${p.y})`);
+      if (finished) return; down = true;
+      try { pad.setPointerCapture(e.pointerId); } catch (err) {}
+      const t = e.target.closest('[data-r],[data-l]') || shapeAt(e); if (t) begin(e, t);
+    };
+    const moveTo = e => {
       const p = toP(e); pad.querySelector('#cur').setAttribute('transform', `translate(${p.x} ${p.y})`);
+      if (down && !stroke && !finished) { const t = shapeAt(e); if (t && t.dataset.r !== undefined) begin(e, t); }   // slid into a shape
       if (!stroke) return; const [lx, ly] = stroke.pts[stroke.pts.length - 1], d = Math.hypot(p.x - lx, p.y - ly); if (d < 3) return;
       stroke.pts.push([p.x, p.y]); stroke.len += d; stroke.pl.setAttribute('points', stroke.pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' '));
       const r = stroke.t, tot = (r.dataset.ink = (+r.dataset.ink || 0) + d);
       if (tot > 160) mark('r' + r.dataset.r);   // enough scribbling counts as colored in
     };
-    pad.onpointerup = pad.onpointercancel = () => {
+    pad.onpointermove = e => allMoves(e).forEach(moveTo);
+    pad.onpointerup = pad.onpointercancel = () => { down = false;
       if (stroke && stroke.len < 10) { stroke.t.querySelector('.rf').setAttribute('fill', col); mark('r' + stroke.t.dataset.r); }  // a tap fills the whole shape
       stroke = null;
     };
@@ -1000,5 +1182,5 @@ function drawEnd(set) {
   talk('Hooray! You drew it all!', my);
 }
 
-window.WORLDS = { home, farm, blocks, myDay, drawStart, places, cafe, ice, bath, toilet, teeth, air, shop, hive, park, kitchen, list: WORLDS };
+window.WORLDS = { mushrooms, home, farm, blocks, myDay, drawStart, places, cafe, ice, bath, toilet, teeth, air, shop, hive, park, kitchen, list: WORLDS };
 })();
