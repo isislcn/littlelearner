@@ -58,9 +58,11 @@ Grown-ups: press and hold ⚙️ on the home page. Everything is saved only on t
 3. After a minute the site is live at `https://YOUR-NAME.github.io/little-learners/`.
 4. For the repository's own preview card: **Settings › General › Social preview › Edit**, upload `social-preview.png`.
 
-## Add it to the iPhone home screen
+## Add it to the iPhone or iPad home screen
 
 Open the site in **Safari**, tap **Share › Add to Home Screen**. It opens full screen with its own icon and works offline after the first visit.
+
+On an iPad (mini or regular) the whole app is zoomed up to fill the screen. It looks best held upright (portrait); sideways it shows as a centred column.
 
 ## Voices (grown-ups: press and hold ⚙️ on the home page)
 

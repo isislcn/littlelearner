@@ -4,7 +4,30 @@
 <meta charset="utf-8">
 <title>Little Learners</title>
 <meta name="claude:search" content="Little Learners is a set of gentle learning games for 3 to 4 year olds, built for a phone, with calm and simple-language options for children with autism, ADHD or hyperlexia. Four worlds: play-and-learn picture games, building a monster fruit farm with blocks, step-by-step pretend play such as a café or baby bath, and tracing and coloring. Everything is spoken slowly; rounded cartoon pictures on soft pastel cards.">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" id="vp" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<script>
+/* iPad (mini and regular): zoom the whole phone-sized app up so it fills the screen
+   instead of a long, tiny strip. The browser does the zoom, so taps and drags stay exact.
+   Phones (narrow side under 600px) are left as they are. */
+(function () {
+  var vp = document.getElementById('vp'), cur = 1, W = 480, H = 700;
+  function fit() {
+    var a = screen.width, b = screen.height, land = innerWidth > innerHeight;
+    var w = land ? Math.max(a, b) : Math.min(a, b), h = land ? Math.min(a, b) : Math.max(a, b);
+    var z = Math.min(w, h) < 600 ? 1 : Math.max(1, Math.min(w / W, h / H));
+    z = Math.round(z * 100) / 100;
+    if (Math.abs(z - cur) < .01) return;
+    cur = z;
+    vp.setAttribute('content', z === 1
+      ? 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover'
+      : 'width=' + Math.round(w / z) + ', initial-scale=' + z + ', minimum-scale=' + z + ', maximum-scale=' + z + ', user-scalable=no, viewport-fit=cover');
+    document.documentElement.classList.toggle('big', z > 1);
+  }
+  fit();
+  addEventListener('resize', fit);
+  addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+})();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
