@@ -393,6 +393,18 @@ function tone(f, at, len, vol, type) {
 const chime = () => { tone(523, 0, .5, .09); tone(659, .14, .5, .09); tone(784, .28, .8, .08); };
 const boop = () => tone(247, 0, .35, .06, 'triangle');
 const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .18, .9, .07));
+// toilet flush: a rush of filtered noise that swirls down, then a little gurgle
+function flush() {
+  if (!ac || !S.sound || S.quiet) return;
+  const len = 2.2, t = ac.currentTime, buf = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = buf; f.type = 'lowpass'; f.Q.value = 4;
+  f.frequency.setValueAtTime(600, t); f.frequency.linearRampToValueAtTime(2200, t + .3); f.frequency.exponentialRampToValueAtTime(250, t + len);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + .15); g.gain.setValueAtTime(.22, t + 1.1); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  src.connect(f).connect(g).connect(ac.destination); src.start(t); src.stop(t + len);
+  [0, .18, .34].forEach((at, i) => tone(180 - i * 30, 1.5 + at, .25, .05, 'sine'));
+}
 
 /* ---------- pictures ---------- */
 const BUL = { A: '#0039A6', C: '#0039A6', E: '#0039A6', 1: '#EE352E', 2: '#EE352E', 3: '#EE352E', 4: '#00933C', 5: '#00933C', 6: '#00933C', 7: '#B933AD', N: '#FCCC0A', Q: '#FCCC0A', R: '#FCCC0A', B: '#FF6319', D: '#FF6319', F: '#FF6319', M: '#FF6319', G: '#6CBE45', L: '#A7A9AC' };
@@ -1479,7 +1491,7 @@ app.addEventListener('click', e => {
   if (/^[A-Z]$/.test(t)) t = LN[t];
   audio(); hush(); say(t, w.dataset.lang || undefined);
 }, true);
-window.LL = { say, hush, chime, fanfare, boop, audio, S, saveS, holdToOpen, settings, gamesHome };
+window.LL = { say, hush, chime, fanfare, boop, flush, audio, S, saveS, holdToOpen, settings, gamesHome };
 applyS();
 try { if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) navigator.serviceWorker.register('sw.js'); } catch (e) {}
 home();

@@ -57,8 +57,11 @@ const css = `
 .glowo{animation:glo 1.1s ease-in-out infinite}
 .halo{animation:halo 3.6s ease-in-out infinite}
 .m-ctl{flex:none;min-height:96px}.m-nums{display:flex;gap:12px}.m-nums button{flex:1;height:92px;border-radius:24px;background:#fff;font-size:48px;font-weight:800;box-shadow:0 5px 0 rgba(61,59,79,.08);border:4px solid transparent}.m-nums button.wrong{animation:wig .4s}.m-nums button.glow{border-color:#F2C94C;animation:pop 1.2s ease-in-out infinite}.m-nums button.faded{opacity:.3}
+/* teeth: cup to the mouth, then the water is spat into the sink (CSS, so it starts when it is drawn) */
+.spcup{animation:spcup 1.2s forwards}@keyframes spcup{80%{opacity:1}to{opacity:0}}
+.spd{opacity:0;animation:spd .8s ease-in forwards}@keyframes spd{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(80px)}}
 .mgrow{transform-box:fill-box;transform-origin:50% 100%;animation:mgrow .7s ease-out both}@keyframes mgrow{from{transform:scale(0)}to{transform:scale(1)}}
-.meat{animation:meat .6s ease-in both}@keyframes meat{to{opacity:0;transform:translateX(30px) scale(.3)}}
+.meat{animation:meat .6s ease-in both}@keyframes meat{to{opacity:.25}}.mout{opacity:0;animation:mout .6s ease-in forwards}@keyframes mout{to{opacity:1}}#mb{touch-action:none}
 .meat,.mgrow{transform-box:fill-box}
 .k-ctl{flex:none;display:flex;flex-direction:column;gap:6px;min-height:0}
 .k-ctl.k-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.k-ctl.k-grid .w-card .w-pic{height:clamp(52px,9dvh,84px)}
@@ -419,8 +422,8 @@ function builder({ title, name, bg, pieces, vb, back, done, levelNote }) {
   const outline = (p, glow) => glow && p.oln
     ? `<g class="halo" style="${HALO_BLUE}">${p.oln}</g>`   // bee hive: white spot with a blue edge stands out on the honey
     : p.ol
-    ? `<g class="${glow ? 'halo' : ''}" style="${glow ? HALO : ''}" ${glow ? '' : `opacity="${p.oln ? .4 : .7}"`}>${p.ol}</g>`
-    : (glow ? `<g class="halo" style="${HALO}"><g opacity=".5" style="filter:grayscale(1)">${p.svg}</g></g>` : `<g opacity=".2" style="filter:grayscale(1)">${p.svg}</g>`);
+    ? (glow ? `<g class="halo" style="${HALO_BLUE}"><g opacity=".55">${p.svg}</g>${p.ol}</g>` : `<g opacity="${p.oln ? .4 : .3}">${p.ol}</g>`)
+    : (glow ? `<g class="halo" style="${HALO_BLUE}"><g opacity=".6">${p.svg}</g></g>` : `<g opacity=".12" style="filter:grayscale(1)">${p.svg}</g>`);
   screen(`<header class="w-head"><button class="ib" id="whome" aria-label="Back">🏠</button><div class="w-dots" id="wdots"></div><button class="w-rt" id="wback">Farm</button></header>
     <div class="w-model"><svg viewBox="${mx - 8} ${my0 - 8} ${mw + 16} ${mh + 16}" aria-hidden="true">${pieces.map(p => p.svg).join('')}</svg><div><small>Look! Make this:</small><b>${esc(cap(name))}</b></div></div>
     <div class="w-say" id="wsay"></div>
@@ -475,6 +478,11 @@ function builder({ title, name, bg, pieces, vb, back, done, levelNote }) {
 const MSH = '<path d="M-7 0 Q-9 16 -6 22 Q0 25 6 22 Q9 16 7 0Z" fill="#F6ECDC" stroke="#B8A58A" stroke-width="1.2"/>'
   + '<path d="M-22 2 C -26 -6, -18 -22, 0 -22 C 18 -22, 26 -6, 22 2 C 12 6, -12 6, -22 2Z" fill="#E0484F" stroke="#8E1A24" stroke-width="1.2"/>'
   + '<circle cx="-10" cy="-10" r="3.4" fill="#FFF6EE"/><circle cx="5" cy="-15" r="2.8" fill="#FFF6EE"/><circle cx="12" cy="-5" r="2.4" fill="#FFF6EE"/><circle cx="-2" cy="-4" r="2" fill="#FFF6EE"/>';
+const MSH_OUT = '<path d="M-7 0 Q-9 16 -6 22 Q0 25 6 22 Q9 16 7 0Z M-22 2 C -26 -6, -18 -22, 0 -22 C 18 -22, 26 -6, 22 2 C 12 6, -12 6, -22 2Z" fill="none" stroke="#6E6A80" stroke-width="1.6" stroke-dasharray="3 3"/>';
+// a hand with the pointing finger out; the fingertip is at 0,0 and it taps on a slant
+const HAND = '<g style="pointer-events:none"><animateTransform attributeName="transform" type="translate" additive="sum" values="16 20;0 0;16 20" dur="1.1s" repeatCount="indefinite"/><g transform="rotate(-28)">'
+  + '<rect x="-6" y="-2" width="12" height="32" rx="6" fill="#FFE0C7" stroke="#3D3B4F" stroke-width="2.5"/><rect x="-13" y="22" width="34" height="32" rx="12" fill="#FFE0C7" stroke="#3D3B4F" stroke-width="2.5"/>'
+  + '<path d="M7 31 h12 M7 39 h12 M7 47 h10" stroke="#3D3B4F" stroke-width="1.6" stroke-linecap="round"/></g></g>';
 const MU = (x, y, s = 1.25, attr = '') => `<g ${attr} transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})" style="cursor:pointer">${MSH}</g>`;
 const MBG = '<rect width="350" height="300" rx="22" fill="#D3EDBD"/><ellipse cx="175" cy="300" rx="230" ry="60" fill="#BFE0A3"/>'
   + [[30, 40], [300, 30], [60, 270], [320, 250], [170, 22]].map(([x, y]) => `<path d="M${x} ${y} l3 -9 l3 9 M${x + 7} ${y} l3 -7 l3 7" stroke="#8CC46E" stroke-width="2" fill="none"/>`).join('');
@@ -511,29 +519,46 @@ function mushrooms() {
   function count() {
     $('#mtitle').textContent = 'Count them';
     const n = 3 + rnd(6), at = mSpots(n, 20, 50, 310, 200).map(([x, y]) => [x + rnd(14) - 7, y + rnd(14) - 7]), num = []; let k = 0;
-    const draw = () => sc.innerHTML = MBG + at.map(([x, y], i) => MU(x, y, 1.3, `data-i="${i}"`) + (num[i] ? `<g class="popin"><circle cx="${x}" cy="${y - 36}" r="13" fill="#fff" stroke="#4F6FA8" stroke-width="2.5"/><text x="${x}" y="${y - 30}" font-size="17" font-weight="800" text-anchor="middle" fill="#3D3B4F">${num[i]}</text></g>` : '')).join('');
+    const draw = () => { const h = at.findIndex((_, i) => !num[i]);
+      sc.innerHTML = MBG + at.map(([x, y], i) => MU(x, y, 1.3, `data-i="${i}"`) + (num[i] ? `<g class="popin"><circle cx="${x}" cy="${y - 36}" r="13" fill="#fff" stroke="#4F6FA8" stroke-width="2.5"/><text x="${x}" y="${y - 30}" font-size="17" font-weight="800" text-anchor="middle" fill="#3D3B4F">${num[i]}</text></g>` : '')).join('')
+        + (h >= 0 ? `<g transform="translate(${at[h][0] + 4} ${at[h][1] - 8})">${HAND}</g>` : ''); };
     draw(); ctl.innerHTML = '';
     sc.onclick = e => { const g = e.target.closest('[data-i]'); if (!g || num[g.dataset.i]) return; num[g.dataset.i] = ++k; draw(); L().chime(); hush(); say(String(k));
       if (k === n) { sc.onclick = null; setTimeout(() => { if (my !== wf) return; ask('How many mushrooms?'); numbers(n, `Yes! ${n} mushrooms!`); }, 700); } };
     ask('Let\'s count the mushrooms. Tap each one.');
   }
-  // 2. put the right number of mushrooms in each basket
+  // 2. drag the right number of mushrooms into each basket. Starts with 3 to 5 mushrooms; one more each time, up to 9.
   function basket() {
     $('#mtitle').textContent = 'Fill the baskets';
-    const nb = 2 + rnd(2); let want; do { want = Array.from({ length: nb }, () => 1 + rnd(4)); } while (want.reduce((a, b) => a + b) > 10);
-    const bx = nb === 2 ? [105, 245] : [62, 175, 288], have = want.map(() => 0); let b = 0, pile = want.reduce((a, c) => a + c);
+    const lv = store('ll-mush') || 3, total = Math.min(9, lv + rnd(3)); store('ll-mush', Math.min(7, lv + 1));
+    const nb = total <= 4 ? 2 : 2 + rnd(2); let want;
+    do { want = Array.from({ length: nb }, () => 1 + rnd(4)); } while (want.reduce((a, b) => a + b) !== total);
+    const bx = nb === 2 ? [105, 245] : [62, 175, 288], have = want.map(() => 0); let pile = total, drag = null, shown = false;
+    const cur = () => have.findIndex((h, i) => h < want[i]);
     const draw = () => {
-      const left = mSpots(pile, 20, 40, 310, 90);
+      const left = mSpots(pile, 20, 40, 310, 90), b = cur();
       sc.innerHTML = MBG + want.map((n, i) => MBASKET(bx[i], 196, n, i === b) + Array.from({ length: have[i] }, (_, j) => MU(bx[i] - (Math.min(have[i], 4) - 1) * 11 + (j % 4) * 22, 186 - Math.floor(j / 4) * 14, .62)).join('')).join('')
-        + left.map(([x, y], i) => MU(x, y, 1.05, `data-i="${i}"`)).join('');
+        + left.map(([x, y], i) => MU(x, y, 1.05, `data-i="${i}" data-x="${x}" data-y="${y}"`)).join('')
+        // until the first drop, a hand shows the way: from a mushroom down into the glowing basket
+        + (!shown && left[0] && b >= 0 ? `<g style="pointer-events:none"><animateTransform attributeName="transform" type="translate" values="${left[0][0]} ${left[0][1]};${bx[b]} 190;${bx[b]} 190" keyTimes="0;.7;1" dur="2s" repeatCount="indefinite"/>${HAND}</g>` : '');
     };
-    const askB = () => ask(`Put ${want[b]} ${want[b] === 1 ? 'mushroom' : 'mushrooms'} in ${b === 0 ? 'this' : 'the next'} basket.`);
-    draw(); ctl.innerHTML = '';
-    sc.onclick = e => {
-      if (!e.target.closest('[data-i]') || b >= nb) return;
-      have[b]++; pile--; L().chime(); hush(); say(String(have[b]));
-      if (have[b] === want[b]) { b++; draw(); if (b >= nb) { sc.onclick = null; return setTimeout(() => next(`Great job! ${want.join(', ')}. Every basket is right!`), 600); } setTimeout(() => { if (my === wf) askB(); }, 700); }
-      else draw();
+    const askB = () => { const b = cur(); ask(`Drag ${want[b]} ${want[b] === 1 ? 'mushroom' : 'mushrooms'} into ${b === 0 ? 'this' : 'the next'} basket.`); };
+    const svgPt = e => { const p = sc.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(sc.getScreenCTM().inverse()); };
+    draw(); ctl.innerHTML = ''; noScroll(sc);
+    sc.onpointerdown = e => {
+      const g = e.target.closest('[data-i]'); if (!g || cur() < 0) return;
+      try { sc.setPointerCapture(e.pointerId); } catch (err) {}
+      g.style.pointerEvents = 'none'; sc.appendChild(g); drag = g; const p = svgPt(e); g.setAttribute('transform', `translate(${p.x} ${p.y}) scale(1.15)`);
+    };
+    sc.onpointermove = e => { if (!drag) return; const p = svgPt(e); drag.setAttribute('transform', `translate(${p.x} ${p.y}) scale(1.15)`); };
+    sc.onpointerup = sc.onpointercancel = e => {
+      if (!drag) return; const p = svgPt(e); drag = null;
+      const i = bx.findIndex(x => Math.abs(p.x - x) < 60 && p.y > 140);
+      if (i < 0) return draw();                                    // dropped outside: back to the pile
+      if (have[i] >= want[i]) { L().boop(); draw(); return talk(`That basket has ${want[i]} already.`, my); }
+      have[i]++; pile--; shown = true; L().chime(); hush(); say(String(have[i])); draw();
+      if (cur() < 0) { sc.onpointerdown = sc.onpointermove = sc.onpointerup = null; return setTimeout(() => next(`Great job! ${want.join(', ')}. Every basket is right!`), 600); }
+      if (have[i] === want[i]) setTimeout(() => { if (my === wf) askB(); }, 700);
     };
     askB();
   }
@@ -575,14 +600,14 @@ function mushrooms() {
     const add = rnd(2) === 0;
     $('#mtitle').textContent = add ? 'Add' : 'Take away';
     if (add) {
-      const a = 1 + rnd(5), b = 1 + rnd(Math.min(4, 10 - a)), n = a + b, at = mSpots(n, 20, 60, 310, 170);
+      const a = 1 + rnd(5), b = 1 + rnd(Math.min(4, 9 - a)), n = a + b, at = mSpots(n, 20, 60, 310, 170);
       sc.innerHTML = MBG + at.map(([x, y], i) => i < a ? MU(x, y, 1.2) : `<g class="mgrow" style="animation-delay:${.9 + (i - a) * .35}s">${MU(x, y, 1.2)}</g>`).join('')
         + `<text id="meq" x="175" y="278" font-size="34" font-weight="800" text-anchor="middle" fill="#3D3B4F">${a} + ${b} = ?</text>`;
       ask(`${a} ${a === 1 ? 'mushroom' : 'mushrooms'}. ${b} more ${b === 1 ? 'grows' : 'grow'}! How many mushrooms now?`);
       numbers(n, `Yes! ${a} and ${b} make ${n}!`, () => sc.querySelector('#meq').textContent = `${a} + ${b} = ${n}`);
     } else {
       const a = 3 + rnd(6), b = 1 + rnd(Math.min(3, a - 1)), n = a - b, at = mSpots(a, 20, 60, 250, 170);
-      sc.innerHTML = MBG + `<g transform="translate(312 120) scale(.62)">${ART.monster ? ART.monster.svg : ''}</g>` + at.map(([x, y], i) => i >= n ? `<g class="meat" style="animation-delay:${1 + (i - n) * .45}s">${MU(x, y, 1.15)}</g>` : MU(x, y, 1.15)).join('')
+      sc.innerHTML = MBG + `<g transform="translate(312 120) scale(.62)">${ART.monster ? ART.monster.svg : ''}</g>` + at.map(([x, y], i) => i >= n ? `<g class="meat" style="animation-delay:${1 + (i - n) * .45}s">${MU(x, y, 1.15)}</g><g class="mout" style="animation-delay:${1 + (i - n) * .45}s" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(1.15)">${MSH_OUT}</g>` : MU(x, y, 1.15)).join('')
         + `<text id="meq" x="175" y="278" font-size="34" font-weight="800" text-anchor="middle" fill="#3D3B4F">${a} − ${b} = ?</text>`;
       ask(`${a} mushrooms. The monster eats ${b}. Yum! How many are left?`);
       numbers(n, `Yes! ${n} ${n === 1 ? 'mushroom is' : 'mushrooms are'} left!`, () => sc.querySelector('#meq').textContent = `${a} − ${b} = ${n}`);
@@ -602,7 +627,10 @@ function blockProgress() {
 }
 function blocks(level) {
   const p = blockProgress(); level = level || p.level;
-  const models = BLOCKS[level].filter(m => m.name !== p.last), m = models[rnd(models.length)] || BLOCKS[level][0];
+  // go through every model of this level before any comes back
+  let seen = store('ll-blocks-seen') || [], models = BLOCKS[level].filter(m => m.name !== p.last && !seen.includes(m.name));
+  if (!models.length) { seen = seen.filter(x => !BLOCKS[level].some(y => y.name === x)); models = BLOCKS[level].filter(m => m.name !== p.last); }
+  const m = models[rnd(models.length)] || BLOCKS[level][0]; store('ll-blocks-seen', [...seen, m.name]);
   builder({ title: 'Carrot house', name: m.name, bg: BLOCK_BG, pieces: m.pieces, vb: '0 0 330 260', back: farm,
     done: async my => {
       const q = blockProgress(), nxt = level < 5 ? level + 1 : 3; q.level = nxt; q.last = m.name;
@@ -623,7 +651,7 @@ function blocksDone(m, level, nxt) {
    MY DAY: days out, routines, and places to fill
    ===================================================================== */
 // In the order of a day: morning teeth, toilet, breakfast out, shopping, places and parties, bath at night.
-const DAYS = [['teeth', 'Brush teeth', 'th_teeth', '#E0F2FA'], ['toilet', 'Toilet time', 't_flush', '#E2F3DA'], ['cafe', 'Café', 'th_cafe', '#FCE4D2'],   ['shop', 'Supermarket', 'th_shop', '#FFF0D6'], ['places', 'Places & parties', 'th_places', '#FFF1BF'], ['bath', 'Baby bath', 'th_bath', '#DCEBFF']];
+const DAYS = [['teeth', 'Brush teeth', 'th_teeth', '#E0F2FA'], ['toilet', 'Potty time', 't_flush', '#E2F3DA'], ['cafe', 'Café', 'th_cafe', '#FCE4D2'],   ['shop', 'Supermarket', 'th_shop', '#FFF0D6'], ['places', 'Places & parties', 'th_places', '#FFF1BF'], ['bath', 'Baby bath', 'th_bath', '#DCEBFF']];
 function myDay() {
   const my = ++wf; hush();
   screen(`${head('My Day')}<div class="w-tiles" style="grid-template-rows:repeat(3,minmax(0,1fr))">${DAYS.map(([id, n, a, c], i) => `<button class="w-tile" data-d="${id}" style="background:${c};animation-delay:${i * 60}ms">${svgOf(a)}<span><b class="w-num">${i + 1}</b> ${n}</span></button>`).join('')}</div>`);
@@ -654,7 +682,7 @@ function day({ id, title, color, vb = '0 0 350 220', steps, scene, endText, agai
     const s = steps[i]; draw();
     const ch = s.choices(st).filter(([k]) => !used.includes(k));
     const box = $('#wcards'); box.className = 'w-cards' + (ch.length === 1 ? ' n1' : ch.length === 3 ? ' n3' : '');
-    box.innerHTML = ch.map(([k, l]) => `<button class="w-card" data-k="${esc(k)}">${picOf(k)}<span>${esc(l)}</span></button>`).join('');
+    box.innerHTML = ch.map(([k, l]) => `<button class="w-card${ch.length === 1 ? ' glow' : ''}" data-k="${esc(k)}">${picOf(k)}<span>${esc(l)}</span></button>`).join('');
     const q = typeof s.q === 'function' ? s.q(st) : s.q;
     setSay(q); talk(lead ? `${lead} ${q}` : q, my); lead = '';
     box.querySelectorAll('.w-card').forEach(b => b.onclick = () => pick(s, b.dataset.k, b, ch));
@@ -672,8 +700,9 @@ function day({ id, title, color, vb = '0 0 350 220', steps, scene, endText, agai
     $('#wcards').querySelectorAll('.w-card').forEach(b => b.onclick = null);
     L().chime();
     const words = s.pick(st, k, label);
+    draw();
     n++; if (s.times && n < s.times) used.push(k); else { i++; n = 0; used = []; }
-    draw(); setSay(words); lead = words; await sleep(700); if (my !== wf) return;
+    setSay(words); lead = words; if (s.sound) s.sound(); await sleep(s.hold || 700); if (my !== wf) return;
     i < steps.length ? ask() : end();
   };
   const end = async () => {
@@ -841,6 +870,10 @@ ART.tt_brush = { vb: '-45 -45 90 90', svg: T(0, -12, .7, TOOTH.brush(true)) };
 ART.tt_paste = { vb: '-45 -45 90 90', svg: TOOTH.tube };
 ART.tt_cup = { vb: '-45 -45 90 90', svg: TOOTH.cup };
 ART.tt_spit = { vb: '-45 -45 90 90', svg: '<ellipse cx="0" cy="18" rx="34" ry="12" fill="#fff" stroke="#9AA6B2" stroke-width="2"/><ellipse cx="0" cy="16" rx="24" ry="7" fill="#DDEFF6"/>' + [[-6, -14], [6, -22], [0, -4]].map(([x, y]) => `<path d="M${x} ${y} q5 8 0 11 q-5 -3 0 -11Z" fill="#BFE6F7" stroke="#7FC8F0"/>`).join('') };
+// Rinse: the cup comes to the mouth, then a splash of water is spat out into the sink below.
+const SPIT = '<ellipse cx="175" cy="292" rx="70" ry="12" fill="#E8F2F8" stroke="#9AB4C6" stroke-width="2"/>'
+  + '<g class="spcup"><g transform="translate(232 214) rotate(-20) scale(.8)"><path d="M-14 -22 H14 L10 18 H-10Z" fill="#BFE6F7" stroke="#4F8FD9" stroke-width="2"/><path d="M-12 -8 H12" stroke="#4F8FD9" stroke-width="1.5" opacity=".6"/></g></g>'
+  + [0, .12, .24, .36, .48].map((b, k) => `<ellipse class="spd" style="animation-delay:${1.1 + b}s" cx="${168 + k * 4}" cy="206" rx="4" ry="6" fill="#7EC8E8"/>`).join('');
 function teeth() {
   const my = ++wf; hush();
   const STEPS = [
@@ -862,6 +895,7 @@ function teeth() {
     if (st.zone && prog < 1 && !held) g += `<ellipse cx="${st.zone[0]}" cy="${st.zone[1]}" rx="${st.zone[2]}" ry="${st.zone[3] + 8}" fill="none" stroke="#4F8FD9" stroke-width="3" stroke-dasharray="7 6" class="glowo"/>`;
     if (held && st.kind === 'rub') g += `<g transform="translate(${held[0]} ${held[1]}) rotate(-70)">${TOOTH.brush(true)}</g>`;
     if (i === 0 && prog >= 1) g += `<g class="popin" transform="translate(290 120) rotate(-30)">${TOOTH.brush(true)}</g>`;
+    if (i === 3 && prog >= 1) g += SPIT;
     sc.innerHTML = g;
     $('#wchips').innerHTML = STEPS.map((x, k) => `<span class="${k < i ? 'done' : k === i ? 'now' : ''}">${k < i ? '✓' : esc(x.chip)}</span>`).join('');
   };
@@ -874,7 +908,7 @@ function teeth() {
     if (st.kind === 'put') $('#btool').onclick = () => { if (busy) return; busy = true; prog = 1; L().chime(); scene(); done(); };
   };
   const done = async () => {
-    const st = STEPS[i]; held = null; scene(); setSay(st.words); lead = st.words; await sleep(800); if (my !== wf) return;
+    const st = STEPS[i]; held = null; scene(); setSay(st.words); lead = st.words; await sleep(i === 3 ? 2600 : 800); if (my !== wf) return;
     i++; if (i === 3) foam = []; if (i < STEPS.length) return ask();
     scene(); L().fanfare(); ctl.className = 'w-btns'; ctl.innerHTML = '<button id="wagain">Again</button><button class="main" id="wmore">My Day</button>';
     $('#wagain').onclick = () => { hush(); teeth(); }; $('#wmore').onclick = () => { hush(); myDay(); };
@@ -896,31 +930,44 @@ function teeth() {
 /* Toilet time: practise the order. Wee: lid up and stand. Poo: sit and wait, then ask Mama to wipe. Then pants up, flush, wash hands. */
 function toilet() {
   const R = ROUTINE;
-  const three = (ans, l, others) => () => shuffle([[ans, l], ...others]);
   const OTH = { t_pants_down: 'Pants down', t_pants_up: 'Pants up', t_flush: 'Flush', t_wash: 'Wash hands', t_lid_up: 'Lid up', t_sit: 'Sit and wait', t_wipe: 'Wipe' };
-  const step = (chip, q, ans, words, set, extra) => ({ chip, q, answer: () => ans, choices: three(ans, OTH[ans], pickN(Object.entries(OTH).filter(([k]) => k !== ans && !(extra || []).includes(k)), 2)),
-    hint: () => `First, ${OTH[ans].toLowerCase()}.`, pick: st => (set(st), words) });
+  // one card each step, glowing: the child is guided through the steps in order
+  const step = (chip, q, ans, words, set, more = {}) => ({ chip, q, choices: () => [[ans, OTH[ans]]], pick: st => (set(st), words), ...more });
   const bubble = t => `<g transform="translate(236 64)"><rect x="-62" y="-26" width="124" height="40" rx="18" fill="#fff" stroke="#4F6FA8" stroke-width="2.5"/><path d="M-20 14 L-34 34 L-6 14" fill="#fff" stroke="#4F6FA8" stroke-width="2.5" stroke-linejoin="round"/><text x="0" y="1" font-size="16" font-weight="700" text-anchor="middle" fill="#3D3B4F">${t}</text></g>`;
-  day({ id: 'toilet', title: 'Toilet time', color: '#F7FBF0', vb: '0 0 350 300', again: toilet,
+  // a swirl of water in the bowl while it flushes
+  const SWIRL = '<g transform="translate(210 150)"><g><animateTransform attributeName="transform" type="rotate" values="0;-720" dur="1.6s" repeatCount="indefinite"/>'
+    + '<path d="M-22 0 A22 8 0 0 1 22 0 M-14 2 A14 5 0 0 1 14 2 M-6 3 A6 2 0 0 1 6 3" stroke="#4F9FD9" stroke-width="3" fill="none" stroke-linecap="round"/></g></g>';
+  day({ id: 'toilet', title: 'Potty time', color: '#F7FBF0', vb: '0 0 350 300', again: toilet,
     steps: [
-      { chip: 'Go', q: 'Do you need a wee, or a poo?', choices: () => [['r_wee', 'Wee'], ['r_poo', 'Poo']], pick: (st, k) => (st.kind = k === 'r_wee' ? 'wee' : 'poo', `I need to go ${st.kind}! Let's go to the toilet.`) },
-      step('Pants ↓', 'What do we do first?', 't_pants_down', 'Pants down.', st => st.down = 1, ['t_wipe']),
-      { ...step('Wee', 'Wee time! What next?', 't_lid_up', 'Lid up, and stand. Wee wee!', st => st.wee = 1, ['t_sit']), skip: st => st.kind !== 'wee' },
-      { ...step('Poo', 'Poo time! What next?', 't_sit', 'Sit on the toilet, and wait. One, two, three. Poo!', st => st.sat = 1, ['t_lid_up']), skip: st => st.kind !== 'poo' },
-      { ...step('Wipe', 'All done! What next?', 't_wipe', 'Mama, please wipe my bottom! Thank you, Mama.', st => st.wiped = 1), skip: st => st.kind !== 'poo' },
-      step('Pants ↑', 'What next?', 't_pants_up', 'Pants up!', st => st.up = 1, ['t_pants_down']),
-      step('Flush', 'What next?', 't_flush', 'Flush! Whoosh!', st => st.flush = 1, ['t_pants_down']),
-      step('Wash', 'Last one. What next?', 't_wash', 'Wash hands with soap. Rub, rub, rinse. All clean!', st => st.wash = 1, ['t_pants_down'])],
+      { chip: 'Go', q: 'Do you need a wee, or a poo?', choices: () => [['r_wee', 'Wee'], ['r_poo', 'Poo']], pick: (st, k) => (st.kind = k === 'r_wee' ? 'wee' : 'poo', `I need to go ${st.kind}! Let's go to the potty.`) },
+      step('Pants ↓', 'First, pants down.', 't_pants_down', 'Pants down.', st => st.down = 1),
+      step('Wee', 'Lift the lid, and stand.', 't_lid_up', 'Lid up, and stand. Wee wee!', st => st.wee = 1, { skip: st => st.kind !== 'wee' }),
+      step('Poo', 'Sit on the toilet, and wait.', 't_sit', 'Sit and wait. One, two, three. Poo!', st => st.sat = 1, { skip: st => st.kind !== 'poo' }),
+      step('Wipe', 'All done! Ask Mama to wipe.', 't_wipe', 'Mama, please wipe my bottom! Thank you, Mama.', st => st.wiped = 1, { skip: st => st.kind !== 'poo' }),
+      step('Pants ↑', 'Now, pants up.', 't_pants_up', 'Pants up!', st => st.up = 1),
+      step('Flush', 'Push the button to flush.', 't_flush', 'Flush! Whoosh!', st => st.flush = 1, { sound: () => L().flush && L().flush(), hold: 2400 }),
+      step('Wash', 'Wash your hands at the sink.', 't_wash', 'Soap, rub, rub, rinse. All clean!', st => st.wash = 1, { hold: 1600 })],
     scene: (st, s) => {
-      if (st.wash || (s && s.chip === 'Wash' && st.flush)) return R.toilet_bg + T(175, 150, 1.6, R.sink) + T(108, 230, 1, R.hand_soap)
-        + (st.wash ? [[160, 146, 6], [176, 140, 7], [192, 148, 5], [168, 156, 4]].map(([x, y, r]) => BUB(x, y, r)).join('') : '');
-      if (st.up) return R.toilet_bg + T(210, 176, 1.5, st.flush ? R.toilet_flush : R.toilet_down) + T(210, 238, 1, R.stool) + T(110, 178, 1.35, R.child);
+      // hands under the tap: before washing they are just under the water; after, bubbly then clean
+      if (s && s.chip === 'Wash' || st.wash) return R.toilet_bg + T(175, 150, 1.6, R.sink) + T(108, 230, 1, R.hand_soap) + HANDS(st.wash);
+      if (st.up) return R.toilet_bg + T(210, 176, 1.5, st.flush ? R.toilet_flush : R.toilet_down) + (st.flush ? SWIRL : '') + T(210, 238, 1, R.stool) + T(110, 178, 1.35, R.child);
       if (st.sat) return R.toilet_bg + T(175, 176, 1.5, R.toilet_up) + T(175, 232, 1.1, R.stool) + T(175, 140, 1.3, R.child_sit) + (st.wiped ? R.mama : '');
       if (st.wee) return R.toilet_bg + T(240, 176, 1.5, R.toilet_up) + T(176, 236, 1, R.stool) + T(172, 147, 1.35, R.child_down);
       return R.toilet_bg + T(240, 176, 1.5, R.toilet_down) + T(240, 238, 1, R.stool) + T(110, 178, 1.35, st.down ? R.child_down : R.child) + (st.kind ? '' : bubble('I need to go!'));
     },
-    endText: () => 'All done! Clean hands. Great job using the toilet!' });
+    endText: () => 'All done! Clean hands. Great job on the potty!' });
 }
+// A toddler's two hands under the tap (sleeves come in from the bottom), rubbing with bubbles while washing.
+const HANDS = washing => {
+  const arm = (x0, x1) => `<path d="M${x0} 300 Q${(x0 + x1) / 2} 220 ${x1} 176" stroke="#7FB3E6" stroke-width="15" fill="none" stroke-linecap="round"/><path d="M${x0} 300 Q${(x0 + x1) / 2} 220 ${x1} 176" stroke="#fff" stroke-width="3" fill="none" opacity=".35" stroke-dasharray="2 10"/>`;
+  // a small hand: palm with four fingers pointing up and a thumb towards the middle
+  const hand = (x, s) => `<g transform="translate(${x} 160) scale(${s} 1)"><path d="M-10 18 Q-13 4 -11 -8 Q-10 -14 -6 -13 Q-4 -20 0 -19 Q3 -22 6 -18 Q10 -19 11 -13 Q13 -6 12 6 Q14 2 18 2 Q21 4 18 9 Q14 16 8 22 Q0 26 -10 18Z" fill="#F6D2B5" stroke="#C99A7A" stroke-width="1.6" stroke-linejoin="round"/>`
+    + '<path d="M-6 -12 V2 M0 -18 V0 M6 -17 V2" stroke="#D9AE90" stroke-width="1.2" stroke-linecap="round"/></g>';
+  const rub = washing ? '<animateTransform attributeName="transform" type="translate" values="0 0;4 -2;0 0;-4 2;0 0" dur=".7s" repeatCount="indefinite"/>' : '';
+  const bub = washing ? [[160, 150, 6], [176, 144, 7], [190, 152, 5], [168, 166, 5], [184, 168, 6], [152, 140, 4], [198, 140, 4]].map(([x, y, r]) => BUB(x, y, r)).join('') : '';
+  const drops = [0, .3, .6].map(b => `<circle cx="175" cy="124" r="2.6" fill="#7EC8E8"><animate attributeName="cy" values="124;150" dur=".6s" begin="${b}s" repeatCount="indefinite"/></circle>`).join('');
+  return arm(128, 158) + arm(222, 192) + `<g>${rub}${hand(160, 1)}</g><g>${hand(190, -1)}</g>` + drops + bub;
+};
 // Airport
 function air() {
   const PACK = [['🧸', 'Teddy bear'], ['👕', 'T-shirt'], ['🪥', 'Toothbrush'], ['📚', 'Books'], ['🩴', 'Flip-flops']];
@@ -946,7 +993,9 @@ function shop(back = farm) {
     steps: [...list.map(find), { chip: 'Pay', q: 'Time to pay. Card or coins?', choices: () => [['card', 'Card'], ['coins', 'Coins']], pick: (s, k) => (s.paid = 1, k === 'card' ? 'Beep! Thank you!' : 'Clink, clink! Thank you!') }],
     scene: s => ART.shop_bg.svg
       + `<rect x="12" y="132" width="132" height="78" rx="12" fill="#fff" stroke="#E5DCCB" stroke-width="2"/><text x="78" y="150" font-size="14" font-weight="700" text-anchor="middle" fill="#3D3B4F">My list</text>`
-      + list.map(([e], j) => emo(e, 36 + j * 42, 180, 30) + ((s.got || []).includes(e) ? `<path d="M${24 + j * 42} ${190} l8 8 l16 -18" stroke="#3F9A5E" stroke-width="5" fill="none" stroke-linecap="round"/>` : '')).join('')
+      + list.map(([e], j) => { const got = (s.got || []).includes(e), now = !got && j === (s.got || []).length && !s.paid;
+          return (now ? `<circle cx="${36 + j * 42}" cy="180" r="21" fill="#fff" stroke="#2F6FD6" stroke-width="3.5" class="halo" style="${HALO_BLUE}"/>` : '')
+            + `<g opacity="${now || got ? 1 : .4}">${emo(e, 36 + j * 42, 180, now ? 34 : 30)}</g>` + (got ? `<path d="M${24 + j * 42} ${190} l8 8 l16 -18" stroke="#3F9A5E" stroke-width="5" fill="none" stroke-linecap="round"/>` : ''); }).join('')
       + (s.got || []).map((e, j) => emo(e, 238 + j * 22, 150 - (j % 2) * 6, 28)).join('') + T(250, 170, 1.05, ART.cart.svg)
       + (s.paid ? `<g class="popin">${emo('🛍️', 320, 120, 40)}</g>` : ''),
     endText: () => 'We got everything on the list! Good shopping!' });
@@ -1016,20 +1065,20 @@ const SETS = [
     shape: { d: 'M165 230 a75 75 0 1 0 0.1 0', q: 'Draw a round coconut.', done: 'A round coconut!', fill: '#9C6B3F',
       extra: '<path d="M165 234 Q110 154 40 204 Q100 184 165 234Z M165 234 Q230 154 300 204 Q230 184 165 234Z" fill="#8CC63F" stroke="#111" stroke-width="3"/>' },
     color: { q: 'Color the coconut tree.', done: 'What a beautiful coconut tree!', regions: [
-      ['M24 486 Q165 414 306 486Z', 'island'],
-      ['M128 458 Q150 414 146 370 L188 372 Q194 420 176 460Z', 'trunk'], ['M146 370 Q152 326 168 290 L206 296 Q192 334 188 372Z', 'trunk'], ['M168 290 Q180 250 194 214 L226 222 Q214 260 206 296Z', 'trunk'],
-      ['M210 206 Q150 118 44 160 Q120 226 210 206Z', 'leaf'], ['M210 206 Q160 96 112 52 Q232 64 210 206Z', 'leaf'], ['M210 206 Q244 66 316 74 Q282 150 210 206Z', 'leaf'], ['M210 206 Q290 124 324 210 Q262 222 210 206Z', 'leaf'],
-      ['M196 226 m-15 0 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0', 'coconut'], ['M226 230 m-15 0 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0', 'coconut']],
-      spots: [[218, 450, -10], [270, 456, 12], [244, 400, 8], [70, 450, -14]] } },
+      ['M14 490 Q165 404 316 490Z', 'island'],
+      ['M120 462 Q146 414 142 368 Q148 322 164 286 Q176 248 190 212 L232 222 Q220 262 210 298 Q196 336 192 374 Q198 422 182 464Z', 'trunk'],
+      ['M210 206 Q140 96 20 150 Q100 252 210 206Z', 'leaf'], ['M210 206 Q180 60 110 30 Q270 30 210 206Z', 'leaf'], ['M210 206 Q262 54 318 96 Q310 212 210 206Z', 'leaf'],
+      ['M190 230 m-22 0 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0 M232 236 m-22 0 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0', 'coconuts']],
+      spots: [[236, 452, -10], [282, 462, 12], [70, 458, -14], [254, 404, 8]] } },
   { id: 'house', traceQ: L => `Help ${and(L)} climb to the top!`, traceDone: L => `${and(L)} are at the top of the tree!`,
     path: 'M50 480 C 140 450, 40 370, 150 350 S 290 300, 220 230 S 120 160, 230 110',
     top: '<path d="M200 110 L230 80 L260 110 V140 H200Z" fill="#F7941D" stroke="#111" stroke-width="2.5"/><rect x="222" y="118" width="16" height="22" fill="#9C6B3F" stroke="#111" stroke-width="2"/>',
     shape: { d: 'M95 220 H235 V360 H95Z', q: 'Draw a square window.', done: 'A square window!', fill: '#BFE6F7',
       extra: '<path d="M165 220 V360 M95 290 H235" stroke="#111" stroke-width="3" opacity=".25"/>' },
     color: { q: 'Color the house.', done: 'What a beautiful house!', regions: [
-      ['M70 230 L165 140 L260 230Z', 'roof'], ['M85 230 H245 V420 H85Z', 'walls'], ['M140 330 H190 V420 H140Z', 'door'], ['M100 260 H140 V300 H100Z', 'window'], ['M190 260 H230 V300 H190Z', 'window'],
-      ['M210 150 V110 H235 V175Z', 'chimney'], ['M290 70 m-26 0 a26 26 0 1 0 52 0 a26 26 0 1 0 -52 0', 'sun'], ['M20 420 H310 V470 H20Z', 'grass']],
-      spots: [[56, 360, 0], [282, 300, 0], [282, 380, 0], [56, 290, 0]] } }];
+      ['M50 236 L165 120 L280 236Z', 'roof'], ['M70 236 H260 V420 H70Z', 'walls'], ['M172 310 H236 V420 H172Z', 'door'], ['M92 262 H156 V326 H92Z', 'window'],
+      ['M282 64 m-36 0 a36 36 0 1 0 72 0 a36 36 0 1 0 -72 0', 'sun'], ['M10 420 H320 V480 H10Z', 'grass']],
+      spots: [[36, 300, 0], [294, 290, 0], [294, 372, 0], [36, 384, 0]] } }];
 // Tracing lines: a new one each time. The end is always a coconut tree; the letters climb into its leaves.
 const TRACE_LINES = [
   'M70 470 C 30 400, 250 420, 250 340 S 90 300, 110 230 S 270 170, 250 80',                       // S bends up to the top
@@ -1137,7 +1186,7 @@ async function drawRound(set, r, lead = '') {
     const toP = e => { const pt = pad.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(pad.getScreenCTM().inverse()); };
     const mark = async key => {
       if (filled.has(key)) return; filled.add(key); tone();
-      if (!finished && filled.size >= C.regions.length + C.letters.length) { finished = true; L().fanfare(); setSay(C.done); hush(); await say(C.done); if (my === wf) drawEnd(set); }
+      if (!finished && filled.size >= Math.ceil((C.regions.length + C.letters.length) * .45)) { finished = true; L().fanfare(); setSay(C.done); hush(); await say(C.done); if (my === wf) drawEnd(set); }
     };
     noScroll(pad);
     let down = false;
