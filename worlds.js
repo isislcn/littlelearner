@@ -69,7 +69,7 @@ const css = `
 .k-ctl:not(.k-grid):not(.k-two)>.w-card{align-self:center;width:46%}
 .k-hint{text-align:center;color:var(--mute);font-size:16px;font-weight:600}
 .w-prog{height:16px;border-radius:8px;background:#E5DCCB;overflow:hidden}.w-prog i{display:block;height:100%;width:0;background:#6FBF73;transition:width .2s}
-.knife{transition:transform .15s}.knife.chop{transform:translateY(46px)}.khov{animation:khov 2.8s ease-in-out infinite}@keyframes khov{0%,100%{transform:translate(0,0)}45%,60%{transform:translate(-14px,26px)}}.karr{animation:karr 2.8s ease-in-out infinite}@keyframes karr{0%,100%{opacity:.3}45%,60%{opacity:.65}}.w-card.dim{opacity:.5}.k-ghost{position:fixed;left:0;top:0;width:84px;height:84px;pointer-events:none;z-index:60;filter:drop-shadow(0 6px 6px rgba(0,0,0,.2))}.k-ghost svg{width:100%;height:100%}.w-board.k-over{filter:drop-shadow(0 0 10px rgba(47,111,214,.6))}
+.knife{transition:transform .15s}.knife.chop{transform:translateY(46px)}.khov{animation:khov 2.8s ease-in-out infinite}@keyframes khov{0%,100%{transform:translate(0,0)}45%,60%{transform:translate(-14px,26px)}}.karr{animation:karr 2.8s ease-in-out infinite}@keyframes karr{0%,100%{opacity:.3}45%,60%{opacity:.65}}.w-card.dim{opacity:.5}.k-ghost{position:fixed;left:0;top:0;width:84px;height:84px;pointer-events:none;z-index:60;filter:drop-shadow(0 6px 6px rgba(0,0,0,.2))}.k-ghost svg{width:100%;height:100%}.k-over{filter:drop-shadow(0 0 10px rgba(47,111,214,.6))}.k-ghost .w-emo{font-size:64px;line-height:84px;display:block;text-align:center}.ksl{animation:ksl 2.6s ease-in-out infinite}@keyframes ksl{0%,100%{transform:translate(0,0)}45%,60%{transform:translate(-66px,0)}}.mfin{animation:mfin .9s ease .5s both}@keyframes mfin{from{opacity:0}to{opacity:1}}
 .flip{animation:flipit .5s ease}@keyframes flipit{50%{transform:translateY(-60px) scaleY(-1)}}
 .b-scene,#wk{touch-action:none}
 .w-map [id^=h_]{cursor:pointer}
@@ -278,28 +278,7 @@ function kitchen(pick) {
   const next = async words => { if (moving) return; moving = true; L().chime(); if (words) { setSay(words); lead = words; } await sleep(words ? 700 : 250); if (my !== wf) return; si++; moving = false; sc.onclick = sc.onpointerdown = sc.onpointermove = sc.onpointerup = null; run(); };
   const pt = e => { const m = sc.getScreenCTM().inverse(), q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [q.x, q.y]; };
   // Drag a card onto the board (basket, bowl or pan); a plain tap still works through onclick.
-  const dragIn = (b, ok, accept) => {
-    b.style.touchAction = 'none';
-    b.onpointerdown = e => {
-      if (my !== wf || b.classList.contains('used')) return;
-      const sx = e.clientX, sy = e.clientY; let ghost = null;
-      try { b.setPointerCapture(e.pointerId); } catch (err) {}
-      const over = ev => { const r = sc.getBoundingClientRect(); if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) return false; return ok(pt(ev)); };
-      b.onpointermove = ev => {
-        if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 10) return;
-        if (!ghost) { ghost = document.createElement('div'); ghost.className = 'k-ghost'; ghost.innerHTML = (b.querySelector('svg') || b).outerHTML; document.body.appendChild(ghost); b.style.opacity = .35; }
-        ghost.style.transform = `translate(${ev.clientX - 42}px, ${ev.clientY - 60}px)`;
-        sc.classList.toggle('k-over', over(ev));
-      };
-      b.onpointerup = b.onpointercancel = ev => {
-        b.onpointermove = b.onpointerup = b.onpointercancel = null;
-        if (!ghost) return;
-        ghost.remove(); b.style.opacity = ''; sc.classList.remove('k-over');
-        b._drag = true; setTimeout(() => { b._drag = false; }, 400);
-        if (ev.type === 'pointerup' && over(ev)) accept();
-      };
-    };
-  };
+  const dragIn = (b, ok, accept) => dragCard(b, sc, ok, accept, () => my === wf);
   // the next thing to add glows; the rest are dimmed (still tappable)
   const markNext = want => ctl.querySelectorAll('[data-k]').forEach(x => { x.classList.toggle('glow', x.dataset.k === want); x.classList.toggle('dim', !!want && x.dataset.k !== want); });
   const run = () => { if (my !== wf) return; dots(); ({ find, chop: chopStep, bowl: () => addTo('bowl'), pan: () => addTo('pan'), tin, pot: () => stir('pot'), stir: () => stir('pan'), flip, oven, serve, end: done })[flow[si]](); };
@@ -332,26 +311,38 @@ function kitchen(pick) {
     ask(got.length ? `Now find the ${kname(need)}.` : `Let's make ${D.name.toLowerCase()}! Find the ${kname(need)}.`);
   }
   function chopStep() {
-    let j = 0, cuts = 0, busy = false; ctl.dataset.on = ''; ctl.className = 'k-ctl'; ctl.innerHTML = '<p class="k-hint">Tap the knife to chop!</p>';
+    let j = 0, cuts = 0, busy = false; ctl.dataset.on = ''; ctl.className = 'k-ctl'; ctl.innerHTML = '<p class="k-hint">Slide down to cut!</p>';
+    const CX = [120, 150, 180];
+    noScroll(sc);
     const draw = () => {
-      const k = chop[j];
-      sc.innerHTML = K.bg + K.board + ING(k, 150, 168, 120 * (1 - cuts * .2))
-        + Array.from({ length: cuts * 2 }, (_, q) => `<ellipse cx="${236 + (q % 3) * 22}" cy="${192 - Math.floor(q / 3) * 16}" rx="10" ry="7" fill="${KCHOP[k]}" stroke="#0003"/>`).join('')
-        + `<g class="karr" aria-hidden="true"><path d="M62 86 V148" stroke="#6E6A80" stroke-width="5" stroke-dasharray="7 7" stroke-linecap="round" fill="none"/><path d="M50 136 L62 152 L74 136" stroke="#6E6A80" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>`
-        + `<rect x="0" y="0" width="350" height="330" fill="transparent" style="cursor:pointer"/><g id="knife" class="knife" style="pointer-events:none"><g transform="translate(172 104)"><g class="khov">${KNIFE}</g></g></g>`;
-      sc.onclick = chopIt;
+      const k = chop[j], edges = [84, ...CX.slice(0, cuts), 216];
+      // the food stays the same size: each cut splits it into pieces that move a little apart
+      const pieces = edges.slice(1).map((x1, q) => { const x0 = edges[q], dx = (q - cuts / 2) * 7;
+        return `<clipPath id="kc${q}"><rect x="${x0}" y="60" width="${x1 - x0}" height="220"/></clipPath><g transform="translate(${dx.toFixed(1)} 0)"><g clip-path="url(#kc${q})">${ING(k, 150, 168, 120)}</g></g>`; }).join('');
+      const nx = CX[cuts];
+      sc.innerHTML = K.bg + K.board + pieces
+        + (nx ? `<path d="M${nx} 100 V236" stroke="#fff" stroke-width="3" stroke-dasharray="8 7" class="glowo" style="pointer-events:none"/>`
+          + `<g class="karr" aria-hidden="true"><path d="M${nx + 40} 96 V158" stroke="#6E6A80" stroke-width="5" stroke-dasharray="7 7" stroke-linecap="round" fill="none"/><path d="M${nx + 28} 146 L${nx + 40} 162 L${nx + 52} 146" stroke="#6E6A80" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>`
+          + `<g style="pointer-events:none"><g transform="translate(${nx} 66) scale(.72) rotate(-90)"><g class="ksl">${KNIFE}</g></g></g>` : '')
+        + '<path id="ktrail" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".9" style="pointer-events:none"/>';
     };
-    const chopIt = async () => {
-      if (my !== wf || busy || j >= chop.length) return;
-      busy = true; const kn = $('#knife'); kn.classList.add('chop'); L().boop(); await sleep(170); if (my !== wf) return;
-      cuts++; draw(); busy = false;
-      if (cuts >= 3) {
-        j++; cuts = 0; busy = true; L().chime();
-        if (j < chop.length) { lead = 'Chop, chop, chop!'; await sleep(450); busy = false; draw(); ask(`Now chop the ${kname(chop[j])}.`); }
-        else next('Chop, chop, chop! All chopped.');
-      }
+    let pts = null;
+    const cutIt = async () => {
+      busy = true; cuts++; L().boop(); draw();
+      if (cuts < 3) { busy = false; return; }
+      j++; cuts = 0; L().chime();
+      if (j < chop.length) { lead = 'Chop, chop, chop!'; await sleep(700); if (my !== wf) return; busy = false; draw(); ask(`Now cut the ${kname(chop[j])}.`); }
+      else next('Chop, chop, chop! All chopped.');
     };
-    draw(); ask(`Tap the knife to chop the ${kname(chop[0])}.`);
+    sc.onpointerdown = e => { if (busy || my !== wf) return; try { sc.setPointerCapture(e.pointerId); } catch (err) {} pts = [pt(e)]; };
+    sc.onpointermove = e => {
+      if (!pts || busy) return; const q = pt(e); pts.push(q);
+      const tr = sc.querySelector('#ktrail'); if (tr) tr.setAttribute('d', 'M' + pts.map(([x, y]) => `${x.toFixed(0)} ${y.toFixed(0)}`).join(' L'));
+      const on = pts.filter(([x]) => x > 70 && x < 230), ys = on.map(([, y]) => y);
+      if (ys.length && Math.max(...ys) - Math.min(...ys) > 70) { pts = null; cutIt(); }   // one slice down through the food
+    };
+    sc.onpointerup = sc.onpointercancel = () => { pts = null; const tr = sc.querySelector('#ktrail'); if (tr) tr.setAttribute('d', ''); };
+    draw(); ask(`Slide down to cut the ${kname(chop[0])}.`);
   }
   function addTo(kind) {
     const list = D.ing.slice(), added = [];
@@ -453,6 +444,31 @@ const MUSH_SHED = '<g aria-hidden="true"><ellipse cx="292" cy="969" rx="36" ry="
   + '<rect x="270" y="930" width="44" height="17" rx="5" fill="#fff" stroke="#A8783E" stroke-width="1.5"/>'
   + [['1', 281, '#E8505B'], ['2', 292, '#2F6FD6'], ['3', 303, '#3F9A5E']].map(([d, x, c]) => `<text x="${x}" y="943" font-size="13" font-weight="800" text-anchor="middle" fill="${c}" font-family="ui-rounded,'SF Pro Rounded',system-ui,sans-serif">${d}</text>`).join('')
   + '</g>';
+/* Drag a choice card onto a picture (cart, table, scene, basket, bowl…). A plain tap still works through the card's
+   onclick, which should check b._drag. ok([x, y]) gets the drop point in the picture's own units. */
+function dragCard(b, sc, ok, accept, live) {
+  b.style.touchAction = 'none';
+  b.onpointerdown = e => {
+    if (!live() || b.classList.contains('used')) return;
+    const sx = e.clientX, sy = e.clientY; let ghost = null;
+    try { b.setPointerCapture(e.pointerId); } catch (err) {}
+    const at = ev => { const q = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(sc.getScreenCTM().inverse()); return [q.x, q.y]; };
+    const over = ev => { const r = sc.getBoundingClientRect(); if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) return false; return ok(at(ev)); };
+    b.onpointermove = ev => {
+      if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 10) return;
+      if (!ghost) { ghost = document.createElement('div'); ghost.className = 'k-ghost'; ghost.innerHTML = (b.querySelector('svg, .w-emo') || b).outerHTML; document.body.appendChild(ghost); b.style.opacity = .35; }
+      ghost.style.transform = `translate(${ev.clientX - 42}px, ${ev.clientY - 60}px)`;
+      sc.classList.toggle('k-over', over(ev));
+    };
+    b.onpointerup = b.onpointercancel = ev => {
+      b.onpointermove = b.onpointerup = b.onpointercancel = null;
+      if (!ghost) return;
+      ghost.remove(); b.style.opacity = ''; sc.classList.remove('k-over');
+      b._drag = true; setTimeout(() => { b._drag = false; }, 400);
+      if (ev.type === 'pointerup' && live() && over(ev)) accept();
+    };
+  };
+}
 const HALO_BLUE = 'filter:drop-shadow(0 0 3px rgba(255,255,255,1)) drop-shadow(0 0 10px rgba(47,111,214,.75))';
 const HALO = 'filter:drop-shadow(0 0 4px rgba(255,214,102,.95)) drop-shadow(0 0 12px rgba(255,205,80,.7))';
 /* Follow-the-model builder: the next outline glows; tap or drag the matching piece. */
@@ -626,15 +642,42 @@ function mushrooms() {
         const across = pts.filter(q => Math.abs(q.x - 150) < 45), ys = across.map(q => q.y);
         if (ys.length && Math.max(...ys) - Math.min(...ys) > 80) {   // a slice right through the mushroom
           cut = true; pts = null; L().chime();
-          sc.innerHTML = MBG + MON + big(-18, 'L', 'data-h="L" style="cursor:pointer"') + big(18, 'R', 'data-h="R" style="cursor:pointer"');
+          sc.innerHTML = MBG + MON + big(-18, 'L', 'data-h="L" style="cursor:pointer"') + big(18, 'R', 'data-h="R" style="cursor:pointer"') + FRAC(99, 'L') + FRAC(201, 'R');
           ask('Two halves! Give one to the monster.');
+          feedable();
         }
       };
       sc.onpointerup = sc.onpointercancel = () => { pts = null; const t = sc.querySelector('#mtrail'); if (t) t.setAttribute('d', ''); };
-      sc.onclick = async e => {
-        const g = cut && e.target.closest('[data-h]'); if (!g) return; sc.onclick = null;
-        const x0 = g.dataset.h === 'L' ? 132 : 168; g.style.transform = `translate(${x0}px, 150px) scale(3)`; void g.getBoundingClientRect(); g.style.transition = 'transform .9s ease-in-out'; g.style.transform = `translate(${g.dataset.h === 'L' ? 262 : 232}px, 160px) scale(1.3)`; L().chime();
-        await sleep(900); if (my === wf) next('Yum! Two halves make one.');
+      // ½ written the math way, with an arrow down to the top of each half
+      const FRAC = (x, side) => `<g class="mfin" data-f="${side}" style="pointer-events:none"><text x="${x}" y="30" font-size="22" font-weight="800" text-anchor="middle" fill="#3D3B4F">1</text>`
+        + `<path d="M${x - 11} 37 H${x + 11}" stroke="#3D3B4F" stroke-width="3" stroke-linecap="round"/><text x="${x}" y="58" font-size="22" font-weight="800" text-anchor="middle" fill="#3D3B4F">2</text>`
+        + `<path d="M${x} 64 V80 M${x - 6} 74 L${x} 81 L${x + 6} 74" stroke="#6E6A80" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+      // tap a half, or drag it to the monster
+      const feedable = () => {
+        let dh = null, moved = false, start = null, pos = null, fed = false;
+        const home = g => [g.dataset.h === 'L' ? 132 : 168, 150];
+        const feed = async (g, from) => {
+          if (fed) return; fed = true; sc.onpointerdown = sc.onpointermove = sc.onpointerup = sc.onpointercancel = null;
+          const f = sc.querySelector(`[data-f="${g.dataset.h}"]`); if (f) f.style.display = 'none';
+          const [x0, y0] = from || home(g), s0 = from ? 2.6 : 3;
+          g.removeAttribute('transform'); g.style.transform = `translate(${x0}px, ${y0}px) scale(${s0})`; void g.getBoundingClientRect();
+          g.style.transition = 'transform .8s ease-in-out'; g.style.transform = `translate(${g.dataset.h === 'L' ? 262 : 232}px, 160px) scale(1.3)`; L().chime();
+          await sleep(900); if (my === wf) next('Yum! Two halves make one.');
+        };
+        sc.onpointerdown = e => { const g = e.target.closest('[data-h]'); if (!g || fed) return; dh = g; moved = false; start = svgP(e); try { sc.setPointerCapture(e.pointerId); } catch (err) {} };
+        sc.onpointermove = e => {
+          if (!dh) return; const p = svgP(e); if (!moved && Math.hypot(p.x - start.x, p.y - start.y) < 8) return;
+          if (!moved) { moved = true; sc.appendChild(dh); const f = sc.querySelector(`[data-f="${dh.dataset.h}"]`); if (f) f.style.display = 'none'; }
+          pos = [p.x, p.y]; dh.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(2.6)`);
+          sc.classList.toggle('k-over', p.x > 215);
+        };
+        sc.onpointerup = sc.onpointercancel = e => {
+          if (!dh) return; const g = dh; dh = null; sc.classList.remove('k-over');
+          if (!moved) return feed(g);                                        // a tap
+          if (e.type === 'pointerup' && pos[0] > 215) return feed(g, pos);   // dropped on the monster
+          const [hx, hy] = home(g); g.setAttribute('transform', `translate(${hx} ${hy}) scale(3)`);
+          const f = sc.querySelector(`[data-f="${g.dataset.h}"]`); if (f) f.style.display = '';
+        };
       };
       ask('Slide down to cut.');
     } else {
@@ -643,13 +686,27 @@ function mushrooms() {
       const draw = () => sc.innerHTML = MBG + `<g transform="translate(78 150) scale(.7)">${ART.monster ? ART.monster.svg : ''}</g><text x="268" y="168" font-size="52" text-anchor="middle">🧒</text>` + plate(78, 'Monster') + plate(268, 'You')
         + [0, 1].map(p => Array.from({ length: got[p] }, (_, j) => MU((p ? 268 : 78) - (Math.min(got[p], 4) - 1) * 13 + (j % 4) * 26, 250 - Math.floor(j / 4) * 16, .7)).join('')).join('')
         + mSpots(left, 30, 30, 290, 70).map(([x, y], i) => MU(x, y, 1, `data-i="${i}"`)).join('');
-      draw(); ctl.innerHTML = '';
-      sc.onclick = e => {
-        if (!e.target.closest('[data-i]')) return;
-        const p = got[0] <= got[1] ? 0 : 1; got[p]++; left--; draw(); L().chime(); hush(); say(p ? 'You.' : 'Monster.');
-        if (!left) { sc.onclick = null; setTimeout(() => next(`${each} and ${each}. Half of ${n} is ${each}.`), 900); }
+      draw(); ctl.innerHTML = ''; noScroll(sc);
+      const give = p => {
+        if (got[p] >= each) { L().boop(); draw(); return talk(`That plate has ${each}.`, my); }
+        got[p]++; left--; draw(); L().chime(); hush(); say(p ? 'You.' : 'Monster.');
+        if (!left) { sc.onclick = sc.onpointerdown = sc.onpointermove = sc.onpointerup = sc.onpointercancel = null; setTimeout(() => next(`${each} and ${each}. Half of ${n} is ${each}.`), 900); }
       };
-      ask(`Share ${n}. Tap one.`);
+      const svgQ = e => { const q = sc.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; return q.matrixTransform(sc.getScreenCTM().inverse()); };
+      let dm = null, moved = false, st0 = null;
+      sc.onpointerdown = e => { const g = e.target.closest('[data-i]'); if (!g) return; dm = g; moved = false; st0 = svgQ(e); try { sc.setPointerCapture(e.pointerId); } catch (err) {} };
+      sc.onpointermove = e => {
+        if (!dm) return; const q = svgQ(e); if (!moved && Math.hypot(q.x - st0.x, q.y - st0.y) < 8) return;
+        if (!moved) { moved = true; sc.appendChild(dm); }
+        dm.setAttribute('transform', `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)}) scale(1.1)`);
+      };
+      sc.onpointerup = sc.onpointercancel = e => {
+        if (!dm) return; const g = dm; dm = null;
+        if (!moved) return give(got[0] <= got[1] ? 0 : 1);                  // a tap: share in turn
+        const q = svgQ(e);
+        if (e.type === 'pointerup' && q.y > 170) give(q.x < 175 ? 0 : 1); else draw();
+      };
+      ask(`Share ${n}. Give one to each.`);
     }
   }
   // 4. add some more, or the monster eats some: how many now?
@@ -834,7 +891,7 @@ const ghostSpot = (x, y, w, h, r = 16) => `<rect x="${x - w / 2}" y="${y - h / 2
 const emo = (e, x, y, size) => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central">${e}</text>`;
 
 /* A day of steps. Each step: chip, q, choices() -> [[key,label]], answer (optional), times (picks needed), pick(st,key) -> words to say. */
-function day({ id, title, color, vb = '0 0 350 220', steps, scene, endText, again, back = myDay, backLabel = 'My Day' }) {
+function day({ id, title, color, vb = '0 0 350 220', steps, scene, endText, again, back = myDay, backLabel = 'My Day', drag = false }) {
   const my = ++wf; hush();
   const st = { picks: [] }; let i = 0, n = 0, used = [], lead = '';
   const fromFarm = back === farm;
@@ -856,7 +913,7 @@ function day({ id, title, color, vb = '0 0 350 220', steps, scene, endText, agai
     box.innerHTML = ch.map(([k, l]) => `<button class="w-card${ch.length === 1 ? ' glow' : ''}" data-k="${esc(k)}">${picOf(k)}<span>${esc(l)}</span></button>`).join('');
     const q = typeof s.q === 'function' ? s.q(st) : s.q;
     setSay(q); talk(lead ? `${lead} ${q}` : q, my); lead = '';
-    box.querySelectorAll('.w-card').forEach(b => b.onclick = () => pick(s, b.dataset.k, b, ch));
+    box.querySelectorAll('.w-card').forEach(b => { b.onclick = () => { if (!b._drag) pick(s, b.dataset.k, b, ch); }; if (drag) dragCard(b, $('#wscene'), () => true, () => pick(s, b.dataset.k, b, ch), () => my === wf); });
   };
   const pick = async (s, k, btn, ch) => {
     if (my !== wf) return;
@@ -890,7 +947,7 @@ function day({ id, title, color, vb = '0 0 350 220', steps, scene, endText, agai
 function cafe() {
   const D = [['babycino', 'Babycino'], ['cocoa', 'Hot cocoa'], ['juice', 'Orange juice'], ['milk', 'Milk']];
   const F = [['croissant', 'Croissant'], ['pancakes', 'Pancakes'], ['bananacake', 'Banana cake'], ['waffle', 'Waffle']];
-  day({ id: 'cafe', title: 'Café', color: '#FFF6E9', again: cafe,
+  day({ id: 'cafe', title: 'Café', color: '#FFF6E9', drag: true, again: cafe,
     steps: [
       { chip: 'Drink', q: 'What would you like to drink?', choices: () => D, pick: (s, k, l) => (s.drink = k, s.dl = l, `${l}, please!`) },
       { chip: 'Treat', q: 'What would you like to eat?', choices: () => F, pick: (s, k, l) => (s.treat = k, s.tl = l, `${l}, please! Thank you.`) },
@@ -906,7 +963,7 @@ function cafe() {
 function ice() {
   const FL = [['scoop_strawberry', 'Strawberry'], ['scoop_chocolate', 'Chocolate'], ['scoop_vanilla', 'Vanilla'], ['scoop_mint', 'Mint']];
   const TP = [['topi_sprinkles', 'Sprinkles'], ['topi_cherry', 'Cherry'], ['topi_sauce', 'Chocolate sauce'], ['topi_wafer', 'Wafer']];
-  day({ id: 'ice', title: 'Ice cream', color: '#FFF6E9', again: ice, back: places, backLabel: 'New place',
+  day({ id: 'ice', title: 'Ice cream', color: '#FFF6E9', drag: true, again: ice, back: places, backLabel: 'New place',
     steps: [
       { chip: 'Cone or cup', q: 'A cone, or a cup?', choices: () => [['cone', 'Cone'], ['cup', 'Cup']], pick: (s, k) => (s.base = k, `A ${k}!`) },
       { chip: 'Flavor', q: s => s.sc && s.sc.length ? 'Which flavor next?' : 'Which flavor?', times: 2, choices: () => FL, pick: (s, k, l) => ((s.sc = s.sc || []).push(k), `${l}!`) },
@@ -1160,7 +1217,7 @@ function shop(back = farm) {
   const list = pickN(ITEMS, 3);
   const find = ([e, l], j) => ({ chip: e, q: `Find the ${l.toLowerCase()}.`, answer: () => e, hint: () => `We need the ${l.toLowerCase()}. Look at the list.`,
     choices: () => shuffle([[e, l], ...pickN(ITEMS.filter(x => x[0] !== e), 3)]), pick: s => ((s.got = s.got || []).push(e), `${l}, in the cart!`) });
-  day({ id: 'shop', title: 'Supermarket', color: '#FFF8EA', again: () => shop(back), back, backLabel: back === farm ? 'Back to farm' : 'My Day',
+  day({ id: 'shop', title: 'Supermarket', color: '#FFF8EA', drag: true, again: () => shop(back), back, backLabel: back === farm ? 'Back to farm' : 'My Day',
     steps: [...list.map(find), { chip: 'Pay', q: 'Time to pay. Card or coins?', choices: () => [['card', 'Card'], ['coins', 'Coins']], pick: (s, k) => (s.paid = 1, k === 'card' ? 'Beep! Thank you!' : 'Clink, clink! Thank you!') }],
     scene: s => ART.shop_bg.svg
       + `<rect x="12" y="132" width="132" height="78" rx="12" fill="#fff" stroke="#E5DCCB" stroke-width="2"/><text x="78" y="150" font-size="14" font-weight="700" text-anchor="middle" fill="#3D3B4F">My list</text>`
@@ -1208,8 +1265,8 @@ function place(P) {
   const draw = () => {
     $('#wscene').innerHTML = ART[P.bg].svg + (P.fx && done.size === P.items.length ? PLACE_FX[P.fx] : '') + P.items.map(it => done.has(it[0]) ? `<g class="popin">${drawItem(it)}</g>` : ghostOf(it)).join('');
     $('#wcards').innerHTML = P.items.map(([k, l]) => `<button class="w-card${done.has(k) ? ' used' : ''}" data-k="${esc(k)}">${picOf(k)}<span>${esc(cap(l))}</span></button>`).join('');
-    $('#wcards').querySelectorAll('.w-card').forEach(b => b.onclick = async () => {
-      if (my !== wf) return; const it = P.items.find(x => x[0] === b.dataset.k); done.add(it[0]); L().chime(); draw();
+    const add = async b => {
+      if (my !== wf || b.classList.contains('used')) return; const it = P.items.find(x => x[0] === b.dataset.k); done.add(it[0]); L().chime(); draw();
       hush();
       if (done.size === P.items.length) {
         L().fanfare(); setSay(P.done); await say(`The ${it[1]}! ${P.done}`);
@@ -1217,7 +1274,8 @@ function place(P) {
         $('#wcards').className = 'w-btns'; $('#wcards').innerHTML = `<button id="wagain">Again</button><button class="main" id="wmore">New place</button>`;
         $('#wagain').onclick = () => { hush(); place(P); }; $('#wmore').onclick = () => { hush(); places(); };
       } else await say(`The ${it[1]}!`);
-    });
+    };
+    $('#wcards').querySelectorAll('.w-card').forEach(b => { b.onclick = () => { if (!b._drag) add(b); }; dragCard(b, $('#wscene'), () => true, () => add(b), () => my === wf); });
   };
   draw(); talk(`${P.name}! Tap to add things.`, my);
 }
