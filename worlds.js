@@ -149,6 +149,7 @@ function farm(justBuilt) {
     <div class="w-map" id="wmap"><svg viewBox="0 0 350 1100" role="img" aria-label="Monster Fruit Farm map">${F.base}${window.GROW ? GROW.map[store('ll-patch') ? 'grown' : 'empty'] : ''}${layers}${F.mon[built.bridge ? 'bridge' : 'none']}${F.bees}</svg></div>`);
   bindHome();
   const map = $('#wmap');
+  const mg = map.querySelector('#h_mush'); if (mg) mg.insertAdjacentHTML('afterbegin', MUSH_SHED);
   map.querySelectorAll('[data-spot]').forEach(g => g.onclick = () => { hush(); build(g.dataset.spot); });
   Object.keys(HOUSE_GO).forEach(k => { const g = map.querySelector('#h_' + k); if (g) g.onclick = () => { hush(); HOUSE_GO[k](); }; });
   if (justBuilt) {
@@ -385,7 +386,12 @@ function kitchen(pick) {
     const bits = D.ing.map((k, q) => Array.from({ length: 3 }, (_, r) => { const a = q * 2.1 + r * 2; return `<rect x="${(cx + Math.cos(a) * rx * .7 - 5).toFixed(0)}" y="${(cy + Math.sin(a) * ry * .7 - 3).toFixed(0)}" width="10" height="6" rx="2" fill="${KBIT(k)}"/>`; }).join('')).join('');
     const base = kind === 'pot' ? K.stove + K.pot : K.stove + K.pan;
     const steam = [140, 210].map(x => `<path d="M${x} ${cy - 28} q-8 -12 0 -24 q8 -12 0 -24" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>`).join('');
-    sc.innerHTML = K.bg + base + `<g id="kbits">${bits}</g><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 6" class="glowo"/>${steam}<g id="kspoon" transform="translate(${cx + rx} ${cy})">${K.spoon}</g>`;
+    // faint round-and-round arrow just outside the pot or pan
+    const ax = rx + 30, ay = ry + 20, at = d => [(cx + ax * Math.cos(d * Math.PI / 180)).toFixed(1), (cy + ay * Math.sin(d * Math.PI / 180)).toFixed(1)];
+    const [x0, y0] = at(200), [x1, y1] = at(140);
+    const stirArrow = `<defs><marker id="kstir" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#6E6A80"/></marker></defs>`
+      + `<path class="karr" d="M${x0} ${y0} A${ax} ${ay} 0 1 1 ${x1} ${y1}" fill="none" stroke="#6E6A80" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="9 8" marker-end="url(#kstir)" style="pointer-events:none"/>`;
+    sc.innerHTML = K.bg + base + `<g id="kbits">${bits}</g><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 6" class="glowo"/>${steam}${stirArrow}<g id="kspoon" transform="translate(${cx + rx} ${cy})">${K.spoon}</g>`;
     ask(kind === 'pot' ? 'Into the pot! Stir, stir, stir.' : 'Stir it in the pan. Round and round!');
     let acc = 0, last = null, done = false;
     const move = e => {
@@ -438,6 +444,15 @@ function kitchen(pick) {
 }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
+// a little wooden math shed with a 1 2 3 sign, so the mushroom game is easy to spot on the map
+const MUSH_SHED = '<g aria-hidden="true"><ellipse cx="292" cy="969" rx="36" ry="5" fill="#000" opacity=".08"/>'
+  + '<rect x="267" y="926" width="50" height="42" rx="4" fill="#F3D3A0" stroke="#A8783E" stroke-width="2"/>'
+  + '<path d="M270 936 H314 M270 946 H314 M270 956 H314" stroke="#E2BC82" stroke-width="1.5"/>'
+  + '<path d="M260 930 L292 904 L324 930Z" fill="#D9734E" stroke="#A44D2F" stroke-width="2.5" stroke-linejoin="round"/>'
+  + '<rect x="284" y="950" width="16" height="18" rx="6" fill="#8E5A36"/><circle cx="296" cy="960" r="1.4" fill="#F2C94C"/>'
+  + '<rect x="270" y="930" width="44" height="17" rx="5" fill="#fff" stroke="#A8783E" stroke-width="1.5"/>'
+  + [['1', 281, '#E8505B'], ['2', 292, '#2F6FD6'], ['3', 303, '#3F9A5E']].map(([d, x, c]) => `<text x="${x}" y="943" font-size="13" font-weight="800" text-anchor="middle" fill="${c}" font-family="ui-rounded,'SF Pro Rounded',system-ui,sans-serif">${d}</text>`).join('')
+  + '</g>';
 const HALO_BLUE = 'filter:drop-shadow(0 0 3px rgba(255,255,255,1)) drop-shadow(0 0 10px rgba(47,111,214,.75))';
 const HALO = 'filter:drop-shadow(0 0 4px rgba(255,214,102,.95)) drop-shadow(0 0 12px rgba(255,205,80,.7))';
 /* Follow-the-model builder: the next outline glows; tap or drag the matching piece. */
