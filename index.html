@@ -1116,6 +1116,22 @@ const LETTERS = {
   X: ['M27 15 L73 85', 'M73 15 L27 85'],
   Z: ['M27 15 H73', 'M73 15 L27 85', 'M27 85 H73']
 };
+// Spoken stroke cues, said as each stroke is shown: 'Straight down', 'Across', 'Curve around'…
+const CURVES = {
+  B: [, 'Curve around.', 'Curve around.'], C: ['Curve around.'], D: [, 'Big curve around.'],
+  G: ['Curve around, and up.'], J: ['Down, and curve.'], O: ['Curve all the way around.'],
+  P: [, 'Curve around.'], Q: ['Curve all the way around.'], R: [, 'Curve around.'],
+  S: ['Curve, and curve back.'], U: ['Down, curve, and up.']
+};
+function strokeCue(ch, i) {
+  const c = CURVES[ch] && CURVES[ch][i]; if (c) return c;
+  const m = LETTERS[ch][i].match(/^M([\d.]+) ([\d.]+) ([VHL])([\d.]+)(?: ([\d.]+))?/); if (!m) return '';
+  const [, x0, y0, k, a, b] = m;
+  if (k === 'H') return 'Across.';
+  const dy = (k === 'V' ? +a : +b) - +y0;
+  if (k === 'V') return dy > 0 ? 'Straight down.' : 'Straight up.';
+  return dy > 0 ? 'Slant down.' : 'Slant up.';
+}
 // English letter writing: watch the numbered strokes with arrows, then trace with a finger.
 ROUND.trace = async (r, my) => {
   setMode('ask');
@@ -1183,7 +1199,7 @@ ROUND.trace = async (r, my) => {
   };
   const clear = () => { ink.clearRect(0, 0, s, s); base(); strokesDrawn = 0; };
   const demo = async m => {
-    tracing = false; tools(false); clear(); showStrokes(n, 0); waitBar(n * 1500 + 1300);
+    tracing = false; tools(false); clear(); showStrokes(n, 0); waitBar(n * 2600 + 1300);
     ov.querySelectorAll('.demo').forEach(d => { d.style.transition = 'none'; d.style.opacity = 0; });
     await sleep(300);
     for (let i = 0; i < n; i++) {
@@ -1193,7 +1209,7 @@ ROUND.trace = async (r, my) => {
       d.style.strokeDasharray = `${len} ${len}`; d.style.strokeDashoffset = len; d.style.opacity = 1;
       await frame();
       d.style.transition = 'stroke-dashoffset 1.4s ease-in-out'; d.style.strokeDashoffset = 0;
-      await Promise.all([sleep(1500), penAlong(d, 1400), say(String(i + 1))]);
+      await Promise.all([sleep(1500), penAlong(d, 1400), say(n > 1 ? `${i + 1}. ${strokeCue(r.c, i)}` : strokeCue(r.c, i))]);
     }
     if (m !== flow) return false;
     await sleep(600);
@@ -1208,7 +1224,7 @@ ROUND.trace = async (r, my) => {
     const m = ++flow;
     await say(`This is the letter ${L}. ${L} is for ${r.w}. Watch how to write it.`); if (m !== flow) return;
     if (!tracing && !(await demo(m))) return;
-    await say(`Your turn! Trace ${L} with your finger. Follow the arrows, and start at number one.`);
+    await say(`Your turn! Trace ${L} with your finger. Start at number one. ${strokeCue(r.c, 0)}`);
   };
   if (my === flow) askAgain();
 };

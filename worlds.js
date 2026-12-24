@@ -69,7 +69,7 @@ const css = `
 .k-ctl:not(.k-grid):not(.k-two)>.w-card{align-self:center;width:46%}
 .k-hint{text-align:center;color:var(--mute);font-size:16px;font-weight:600}
 .w-prog{height:16px;border-radius:8px;background:#E5DCCB;overflow:hidden}.w-prog i{display:block;height:100%;width:0;background:#6FBF73;transition:width .2s}
-.knife{transition:transform .15s}.knife.chop{transform:translateY(46px)}
+.knife{transition:transform .15s}.knife.chop{transform:translateY(46px)}.khov{animation:khov 2.8s ease-in-out infinite}@keyframes khov{0%,100%{transform:translate(0,0)}45%,60%{transform:translate(-14px,26px)}}.karr{animation:karr 2.8s ease-in-out infinite}@keyframes karr{0%,100%{opacity:.3}45%,60%{opacity:.65}}.w-card.dim{opacity:.5}.k-ghost{position:fixed;left:0;top:0;width:84px;height:84px;pointer-events:none;z-index:60;filter:drop-shadow(0 6px 6px rgba(0,0,0,.2))}.k-ghost svg{width:100%;height:100%}.w-board.k-over{filter:drop-shadow(0 0 10px rgba(47,111,214,.6))}
 .flip{animation:flipit .5s ease}@keyframes flipit{50%{transform:translateY(-60px) scaleY(-1)}}
 .b-scene,#wk{touch-action:none}
 .w-map [id^=h_]{cursor:pointer}
@@ -181,7 +181,7 @@ function runLap(style, pieces, words, my) {
   // start where the vehicle was standing
   let d0 = 0; if (veh[0]) { let best = 1e9; for (let d = 0; d < len; d += 4) { const q = path.getPointAtLength(d), e = Math.hypot(q.x - veh[0].veh[0], q.y - veh[0].veh[1]); if (e < best) { best = e; d0 = d; } } }
   const riders = style.riders.map(r => { const g = document.createElementNS(NS, 'g'); g.innerHTML = r; svg.appendChild(g); return { g, face: 1 }; });
-  const gap = 46, ms = Math.max(3200, Math.min(6000, len / .11));
+  const gap = 46, ms = Math.max(8000, Math.min(12000, len / .05));
   talk(words, my);
   return new Promise(res => {
     const t0 = performance.now();
@@ -276,6 +276,31 @@ function kitchen(pick) {
   const ask = t => { setSay(t); talk(lead ? `${lead} ${t}` : t, my); lead = ''; };
   const next = async words => { if (moving) return; moving = true; L().chime(); if (words) { setSay(words); lead = words; } await sleep(words ? 700 : 250); if (my !== wf) return; si++; moving = false; sc.onclick = sc.onpointerdown = sc.onpointermove = sc.onpointerup = null; run(); };
   const pt = e => { const m = sc.getScreenCTM().inverse(), q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [q.x, q.y]; };
+  // Drag a card onto the board (basket, bowl or pan); a plain tap still works through onclick.
+  const dragIn = (b, ok, accept) => {
+    b.style.touchAction = 'none';
+    b.onpointerdown = e => {
+      if (my !== wf || b.classList.contains('used')) return;
+      const sx = e.clientX, sy = e.clientY; let ghost = null;
+      try { b.setPointerCapture(e.pointerId); } catch (err) {}
+      const over = ev => { const r = sc.getBoundingClientRect(); if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) return false; return ok(pt(ev)); };
+      b.onpointermove = ev => {
+        if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 10) return;
+        if (!ghost) { ghost = document.createElement('div'); ghost.className = 'k-ghost'; ghost.innerHTML = (b.querySelector('svg') || b).outerHTML; document.body.appendChild(ghost); b.style.opacity = .35; }
+        ghost.style.transform = `translate(${ev.clientX - 42}px, ${ev.clientY - 60}px)`;
+        sc.classList.toggle('k-over', over(ev));
+      };
+      b.onpointerup = b.onpointercancel = ev => {
+        b.onpointermove = b.onpointerup = b.onpointercancel = null;
+        if (!ghost) return;
+        ghost.remove(); b.style.opacity = ''; sc.classList.remove('k-over');
+        b._drag = true; setTimeout(() => { b._drag = false; }, 400);
+        if (ev.type === 'pointerup' && over(ev)) accept();
+      };
+    };
+  };
+  // the next thing to add glows; the rest are dimmed (still tappable)
+  const markNext = want => ctl.querySelectorAll('[data-k]').forEach(x => { x.classList.toggle('glow', x.dataset.k === want); x.classList.toggle('dim', !!want && x.dataset.k !== want); });
   const run = () => { if (my !== wf) return; dots(); ({ find, chop: chopStep, bowl: () => addTo('bowl'), pan: () => addTo('pan'), tin, pot: () => stir('pot'), stir: () => stir('pan'), flip, oven, serve, end: done })[flow[si]](); };
   const vessel = (kind, items) => {
     const bits = items.map((k, j) => k === 'egg' ? `<g class="popin"><ellipse cx="${150 + j * 24}" cy="${kind === 'pan' ? 150 : 172}" rx="18" ry="10" fill="#fff"/><circle cx="${150 + j * 24}" cy="${kind === 'pan' ? 149 : 171}" r="7" fill="#FFC93C"/></g>`
@@ -295,12 +320,14 @@ function kitchen(pick) {
       const extra = pickN(Object.keys(K.ing).filter(k => !D.ing.includes(k)), 6 - n);
       ctl.dataset.on = 1; ctl.className = 'k-ctl k-grid';
       ctl.innerHTML = shuffle([...D.ing, ...extra]).map(k => `<button class="w-card" data-k="${k}">${ingPic(k)}<span>${esc(kname(k))}</span></button>`).join('');
-      ctl.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
-        const want = D.ing.find(k => !got.includes(k)); if (!want || my !== wf) return;
+      const take = b => {
+        const want = D.ing.find(k => !got.includes(k)); if (!want || my !== wf || b.classList.contains('used')) return;
         if (b.dataset.k === want) { got.push(want); b.classList.add('used'); L().chime(); lead = `The ${kname(want)}!`; find(); }
         else { L().boop(); if (L().S.errorless) ctl.querySelectorAll('[data-k]').forEach(x => x.dataset.k === want ? x.classList.add('glow') : x.classList.add('faded')); else { b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong'); } talk(`That is the ${kname(b.dataset.k)}. Find the ${kname(want)}.`, my); }
-      });
+      };
+      ctl.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { if (!b._drag) take(b); }; dragIn(b, q => q[1] > 120, () => take(b)); });
     }
+    markNext(need);
     ask(got.length ? `Now find the ${kname(need)}.` : `Let's make ${D.name.toLowerCase()}! Find the ${kname(need)}.`);
   }
   function chopStep() {
@@ -309,8 +336,9 @@ function kitchen(pick) {
       const k = chop[j];
       sc.innerHTML = K.bg + K.board + ING(k, 150, 168, 120 * (1 - cuts * .2))
         + Array.from({ length: cuts * 2 }, (_, q) => `<ellipse cx="${236 + (q % 3) * 22}" cy="${192 - Math.floor(q / 3) * 16}" rx="10" ry="7" fill="${KCHOP[k]}" stroke="#0003"/>`).join('')
-        + `<g id="knife" class="knife" style="cursor:pointer"><rect x="60" y="40" width="240" height="80" fill="transparent"/><g transform="translate(170 86)">${KNIFE}</g></g>`;
-      $('#knife').onclick = chopIt;
+        + `<g class="karr" aria-hidden="true"><path d="M62 86 V148" stroke="#6E6A80" stroke-width="5" stroke-dasharray="7 7" stroke-linecap="round" fill="none"/><path d="M50 136 L62 152 L74 136" stroke="#6E6A80" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>`
+        + `<rect x="0" y="0" width="350" height="330" fill="transparent" style="cursor:pointer"/><g id="knife" class="knife" style="pointer-events:none"><g transform="translate(172 104)"><g class="khov">${KNIFE}</g></g></g>`;
+      sc.onclick = chopIt;
     };
     const chopIt = async () => {
       if (my !== wf || busy || j >= chop.length) return;
@@ -328,14 +356,16 @@ function kitchen(pick) {
     const list = D.ing.slice(), added = [];
     ctl.dataset.on = ''; ctl.className = 'k-ctl k-grid';
     const draw = () => sc.innerHTML = vessel(kind, added);
-    ctl.innerHTML = list.map(k => `<button class="w-card glow" data-k="${k}">${ingPic(k)}<span>${k === 'egg' ? 'Crack egg' : esc(cap(kname(k)))}</span></button>`).join('');
-    ctl.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+    ctl.innerHTML = list.map(k => `<button class="w-card" data-k="${k}">${ingPic(k)}<span>${k === 'egg' ? 'Crack egg' : esc(cap(kname(k)))}</span></button>`).join('');
+    const put = b => {
       if (my !== wf || b.classList.contains('used')) return; const k = b.dataset.k;
-      b.classList.add('used'); added.push(k); draw(); L().boop();
+      b.classList.add('used'); added.push(k); draw(); L().boop(); markNext(list.find(q => !added.includes(q)));
       if (added.length === list.length) next(kind === 'pan' ? 'Sizzle! All in the pan.' : D.k === 'salad' ? 'All in the bowl!' : 'All in the bowl! Mix, mix.');
       else talk(k === 'egg' ? 'Crack! In goes the egg.' : `In go the ${kname(k)}!`, my);
-    });
-    draw(); ask(kind === 'pan' ? 'Tap each one to put it in the pan.' : `Tap each one to put it in the bowl.${list.includes('egg') ? ' Crack the egg!' : ''}`);
+    };
+    ctl.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { if (!b._drag) put(b); }; dragIn(b, () => true, () => put(b)); });
+    markNext(list[0]);
+    draw(); ask(kind === 'pan' ? 'Put each one in the pan.' : `Put each one in the bowl.${list.includes('egg') ? ' Crack the egg!' : ''}`);
   }
   function tin() {
     let n = 0; ctl.className = 'k-ctl'; ctl.innerHTML = '<p class="k-hint">Tap the muffin tin to fill each cup.</p>';
