@@ -120,7 +120,7 @@ function home() {
   const S = L().S, hide = S.hideW || [];
   const list = WORLDS.filter(w => w.id === 'play' || !hide.includes(w.id));
   if (list.length === 1) return L().gamesHome(true);
-  screen(`<header class="hhead"><div><h1>Little Learners</h1><p>Where shall we go?</p></div><button class="gear" id="gear" aria-label="Grown-up settings: press and hold">⚙️</button></header>
+  screen(`<header class="hhead"><div><h1>Little Learners</h1></div><button class="gear" id="gear" aria-label="Grown-up settings: press and hold">⚙️</button></header>
     <div class="w-tiles">${list.map((w, i) => `<button class="w-tile" data-w="${w.id}" style="background:${w.color};animation-delay:${i * 80}ms">${svgOf(w.art)}<span>${w.name}</span></button>`).join('')}</div>
     <p class="hint">Grown-ups: press and hold ⚙️ for settings</p>`, 'home');
   app().querySelectorAll('[data-w]').forEach(b => b.onclick = () => { L().audio(); const w = WORLDS.find(x => x.id === b.dataset.w); hush(); w.go(); });
@@ -155,7 +155,7 @@ function farm(justBuilt) {
     const g = map.querySelector(`[data-spot="${justBuilt}"]`);
     if (g) { const r = g.getBoundingClientRect(), mr = map.getBoundingClientRect(); map.scrollTop += r.top - mr.top - mr.height / 2 + r.height / 2; }
     L().fanfare(); talk(`You built the ${name(justBuilt)}! Look at the farm.`, my);
-  } else talk('Monster Fruit Farm! Tap a house to play, or a dotted spot to build.', my);
+  }
 }
 // Train and race tracks come in styles, from 5 parts up to 8: each build picks the next style.
 function build(id) {
@@ -813,7 +813,6 @@ function myDay() {
   screen(`${head('My Day')}<div class="w-tiles" style="grid-template-rows:repeat(3,minmax(0,1fr))">${DAYS.map(([id, n, a, c], i) => `<button class="w-tile" data-d="${id}" style="background:${c};animation-delay:${i * 60}ms">${svgOf(a)}<span><b class="w-num">${i + 1}</b> ${n}</span></button>`).join('')}</div>`);
   bindHome();
   app().querySelectorAll('[data-d]').forEach(b => b.onclick = () => { hush(); ({ teeth, toilet, cafe, shop: () => shop(myDay), places, bath })[b.dataset.d](); });
-  talk('My Day! Where shall we go?', my);
 }
 const BUB = (x, y, r) => `<g><circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".6" stroke="#BFE0F2" stroke-width="1.2"/><path d="M${x - r * .5} ${y - r * .3} a${r * .6} ${r * .6} 0 0 1 ${r * .5} ${-r * .4}" stroke="#fff" stroke-width="${Math.max(1.2, r * .18)}" fill="none" stroke-linecap="round"/></g>`;
 const ghostSpot = (x, y, w, h, r = 16) => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${r}" fill="#fff" fill-opacity=".35" stroke="#5E8FC0" stroke-width="3" stroke-dasharray="8 7" class="glowo"/>`;
@@ -823,9 +822,10 @@ const emo = (e, x, y, size) => `<text x="${x}" y="${y}" font-size="${size}" text
 function day({ id, title, color, vb = '0 0 350 220', steps, scene, endText, again, back = myDay, backLabel = 'My Day' }) {
   const my = ++wf; hush();
   const st = { picks: [] }; let i = 0, n = 0, used = [], lead = '';
-  screen(`${head(title)}<div class="w-chips" id="wchips"></div><div class="w-say" id="wsay"></div>
+  const fromFarm = back === farm;
+  screen(`${head(title, fromFarm ? '<button class="w-rt" id="wback">Farm</button>' : '')}<div class="w-chips" id="wchips"></div><div class="w-say" id="wsay"></div>
     <svg class="w-scene" id="wscene" viewBox="${vb}" role="img" aria-label="${esc(title)}"></svg><div class="w-cards" id="wcards"></div>`, '', color);
-  bindHome(back);
+  if (fromFarm) { bindHome(); $('#wback').onclick = () => { hush(); farm(); }; } else bindHome(back);
   const draw = () => {
     const chips = [...new Set(steps.filter(x => !(x.skip && x.skip(st))).map(x => x.chip))];
     const s = steps[i], cur = s ? s.chip : null, ci = chips.indexOf(cur);

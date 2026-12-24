@@ -773,7 +773,7 @@ function gamesHome(top) {
   flow++; hush(); G = null;
   let list = GAMES.filter(g => !S.hide.includes(g.id)); if (!list.length) list = GAMES;
   app.innerHTML = `<div class="screen home">
-    <header class="hhead">${top ? '' : '<button class="ib" id="wback" aria-label="Home">🏠</button>'}<div style="flex:1"><h1>${top ? 'Little Learners' : 'Play &amp; learn'}</h1><p>Pick a game!</p></div>
+    <header class="hhead">${top ? '' : '<button class="ib" id="wback" aria-label="Home">🏠</button>'}<div style="flex:1"><h1>${top ? 'Little Learners' : 'Play &amp; learn'}</h1></div>
     <button class="gear" id="gear" aria-label="Grown-up settings: press and hold">⚙️</button></header>
     <div class="grid" style="grid-template-rows:repeat(${Math.ceil(list.length / 2)},minmax(0,1fr))">${list.map((g, i) => `<button class="tile" data-g="${g.id}" style="--c:${g.color};animation-delay:${i * 80}ms${list.length % 2 && i === list.length - 1 ? ';grid-column:1/-1' : ''}"><span class="ti" style="animation-delay:${i * .5}s">${g.icon}</span><span class="tn">${g.name}</span></button>`).join('')}</div>
     <p class="hint">Grown-ups: press and hold ⚙️ for settings</p></div>`;
@@ -913,7 +913,7 @@ function finish() {
   $('#replay').onclick = () => S.moveBreak ? moveBreak(() => start(g)) : start(g);
   $('#home2').onclick = () => S.moveBreak ? moveBreak(() => gamesHome()) : gamesHome();
   const zh = G.g.zh, my = flow;
-  setTimeout(() => { if (my !== flow) return; zh ? say('嘩！你做到喇！好叻呀！', 'zh-HK') : say('Hooray! You did it! Great job!'); }, 600);
+  setTimeout(() => { if (my !== flow) return; const drop = rnd(3), two = a => a.filter((_, k) => k !== drop).join(''); zh ? say(two(['嘩！', '你做到喇！', '好叻呀！']), 'zh-HK') : say(two(['Hooray! ', 'You did it! ', 'Great job! ']).trim()); }, 600);
 }
 
 /* ---------- movement break between games ---------- */
@@ -1136,7 +1136,7 @@ function strokeCue(ch, i) {
 ROUND.trace = async (r, my) => {
   setMode('ask');
   const scene = $('#scene'), box = $('#choices'), strokes = LETTERS[r.c], n = strokes.length, L = LN[r.c];
-  bubble(wordsHTML(`${r.c} is for ${r.w}`) + ' ' + r.e, true);
+  bubble(wordsHTML(`${r.c} is for ${r.w}`) + ' ' + (/^svg:/.test(r.e) ? pic(r.e).replace('class="pic"', 'class="pic" style="width:1.5em;height:1.5em;vertical-align:-.4em"') : r.e), true);
   scene.innerHTML = `<div class="tbox lt" id="ltbox"><canvas id="tc" aria-label="Tracing board"></canvas><svg id="lov" viewBox="0 0 100 100"></svg><div class="pen" id="pen" aria-hidden="true"><svg viewBox="0 0 100 100"><g transform="translate(6 94) rotate(-45)"><path d="M0 0 L14 -6 L14 6Z" fill="#F3D2A2" stroke="#3D3B4F" stroke-width="2" stroke-linejoin="round"/><path d="M0 0 L5 -2.2 L5 2.2Z" fill="#3D3B4F"/><rect x="14" y="-6" width="58" height="12" fill="#FFD200" stroke="#3D3B4F" stroke-width="2"/><path d="M14 -2 H72 M14 2 H72" stroke="#E5B000" stroke-width="1.2"/><rect x="72" y="-6" width="7" height="12" fill="#C9C4D6" stroke="#3D3B4F" stroke-width="2"/><rect x="79" y="-6" width="11" height="12" rx="4" fill="#F49AB8" stroke="#3D3B4F" stroke-width="2"/></g></svg></div></div>`;
   box.className = 'choices tools'; box.style.setProperty('--n', 3);
   box.innerHTML = `<button class="tool" id="watch">👀 Watch</button><button class="tool" id="clr">↺ Again</button><button class="tool ok" id="done">✓ Done</button>`;
