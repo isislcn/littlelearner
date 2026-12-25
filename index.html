@@ -761,8 +761,11 @@ const GAMES = [
 
 /* ---------- engine ---------- */
 let G = null, flow = 0, locked = false, askAgain = null;
-const PRAISE = ['Great job!', 'You got it!', 'Yes! Nice work!', 'Wonderful!', 'Way to go!', "That's right!"];
-const PRAISE_SIMPLE = ['Yes. Good job.', 'That is right.', 'Good work.', 'You did it.'];
+// Praise is 2 short lines at most, everywhere. The end of a set has its own lines (PRAISE_END), never used inside a set.
+const PRAISE = ['Great job!', 'You got it!', 'Nice work!', 'Wonderful!', 'Way to go!', "That's right!"];
+const PRAISE_SIMPLE = ['Good job.', 'That is right.', 'Good work.'];
+const PRAISE_END = ['Hooray! You did it!', 'Hooray! You finished them all!'];
+const lines = t => (t || '').match(/[^.!?]+[.!?]+\s*/g) || (t ? [t] : []);
 let bubbleRaw = '', roundMiss = [], curQ = '';
 const PRAISE_ZH = ['好叻呀！', '做得好！', '好犀利呀！', '好棒呀！'];
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -877,7 +880,10 @@ async function win(btn, text, zh) {
   if (btn) { btn.classList.remove('glow'); btn.classList.add('right'); document.querySelectorAll('.card').forEach(c => c !== btn && c.classList.add('fade')); }
   progress(G.i + 1);
   const P = S.simple ? PRAISE_SIMPLE : PRAISE;
-  const line = zh ? PRAISE_ZH[rnd(PRAISE_ZH.length)] + (text || '') : P[rnd(P.length)] + ' ' + (text || '');
+  // praise + answer; a longer answer goes without praise, and so does the last game (the end screen praises next)
+  const last = G.i + 1 >= G.rounds.length, ans = lines(text).slice(0, 2).join('').trim();
+  const line = zh ? (last && text ? '' : PRAISE_ZH[rnd(PRAISE_ZH.length)]) + (text || '')
+    : ans && (last || lines(ans).length > 1) ? ans : `${P[rnd(P.length)]} ${ans}`.trim();
   waitBar(est(line) + 1050);
   await sleep(250);
   await say(line, zh ? 'zh-HK' : undefined);
@@ -913,7 +919,7 @@ function finish() {
   $('#replay').onclick = () => S.moveBreak ? moveBreak(() => start(g)) : start(g);
   $('#home2').onclick = () => S.moveBreak ? moveBreak(() => gamesHome()) : gamesHome();
   const zh = G.g.zh, my = flow;
-  setTimeout(() => { if (my !== flow) return; const drop = rnd(3), two = a => a.filter((_, k) => k !== drop).join(''); zh ? say(two(['嘩！', '你做到喇！', '好叻呀！']), 'zh-HK') : say(two(['Hooray! ', 'You did it! ', 'Great job! ']).trim()); }, 600);
+  setTimeout(() => { if (my !== flow) return; zh ? say('嘩！你做到喇！', 'zh-HK') : say(PRAISE_END[rnd(PRAISE_END.length)]); }, 600);
 }
 
 /* ---------- movement break between games ---------- */
@@ -1066,7 +1072,7 @@ ROUND.spell = async (r, my) => {
     if (L === w[need]) {
       hush(); filled.add(need); b.classList.remove('glow'); b.classList.add('used'); tone(660, 0, .25, .06);
       need = draw();
-      if (need === undefined) { locked = true; await sleep(300); win(null, `${spelled}. ${word}! Great spelling!`); }
+      if (need === undefined) { locked = true; await sleep(300); win(null, `${spelled} spells ${word}!`); }
       else { const m = ++flow; await say(LN[L]); if (m === flow) say(`Now find ${LN[w[need]]}.`); }
     } else {
       roundMiss.push(LN[L]);

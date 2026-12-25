@@ -17,7 +17,7 @@ const T = (x, y, s, body) => `<g transform="translate(${x} ${y}) scale(${s})">${
 const svgOf = (k, cls = '') => { const a = ART[k]; return `<svg class="${cls}" viewBox="${a.vb}" aria-hidden="true">${a.svg}</svg>`; };
 const isArt = k => !!ART[k];
 const picOf = k => isArt(k) ? svgOf(k, 'w-pic') : `<span class="w-emo">${k}</span>`;
-const praise = () => { const P = L().S.simple ? ['Yes. Good job.', 'That is right.', 'Good work.'] : ['Great job!', 'Yes! Nice work!', 'Wonderful!', 'Way to go!']; return P[rnd(P.length)]; };
+const praise = () => { const P = L().S.simple ? ['Good job.', 'That is right.', 'Good work.'] : ['Great job!', 'Nice work!', 'Wonderful!', 'Way to go!']; return P[rnd(P.length)]; };
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
 const talk = async (t, my) => { hush(); if (my !== undefined && my !== wf) return; await say(t); };
 
@@ -155,7 +155,7 @@ function farm(justBuilt) {
   if (justBuilt) {
     const g = map.querySelector(`[data-spot="${justBuilt}"]`);
     if (g) { const r = g.getBoundingClientRect(), mr = map.getBoundingClientRect(); map.scrollTop += r.top - mr.top - mr.height / 2 + r.height / 2; }
-    L().fanfare(); talk(`You built the ${name(justBuilt)}! Look at the farm.`, my);
+    L().fanfare();   // the builder has already said the praise
   }
 }
 // Train and race tracks come in styles, from 5 parts up to 8: each build picks the next style.
@@ -167,8 +167,10 @@ function build(id) {
     style = B.styles[i]; pieces = style.pieces; vb = '0 0 330 160'; nextStyle = () => { const s2 = store('ll-tracks') || {}; s2[id] = i; store('ll-tracks', s2); };
   }
   builder({ title: cap(B.name), name: B.name, bg: B.bg, pieces, vb, back: farm,
+    // tracks: one praise line here, then one sound line while the train or car drives
+    win: style && [`You did it!`, `You made a ${B.name}!`][rnd(2)],
     done: async my => { const b = builtGet(); b[id] = true; store('ll-farm', b); nextStyle && nextStyle();
-      if (style) await runLap(style, pieces, id === 'train' ? 'Choo choo! All aboard!' : 'Ready, set, go! Vroom!', my);
+      if (style) await runLap(style, pieces, (id === 'train' ? ['Choo choo!', 'Chugga chugga!'] : ['Vroom, vroom!', 'Ready, set, go!'])[rnd(2)], my);
       await sleep(style ? 500 : 1600); if (my === wf) farm(id); } });
 }
 // Once a track is built, the train (engine + wagon) or the race car drives one lap round it, seen from the side.
@@ -215,7 +217,7 @@ function hive(round = 0, last) {
   let pool = size.filter(c => !seen.includes(c.name)); if (!pool.length) { pool = size; store('ll-hive-seen', seen.filter(x => !size.some(c => c.name === x))); }
   const c = pool[rnd(pool.length)] || HIVE.cards[0]; store('ll-hive-seen', [...(store('ll-hive-seen') || []).filter(x => x !== c.name), c.name]);
   const name = c.name.charAt(0).toLowerCase() + c.name.slice(1);
-  builder({ title: 'Bee hive', name, bg: HIVE.bg, pieces: c.pieces, vb: '0 0 350 300', back: farm,
+  builder({ title: 'Bee hive', name, bg: HIVE.bg, pieces: c.pieces, vb: '0 0 350 300', back: farm, win: round ? '' : undefined,
     done: async my => {
       await sleep(700); if (my !== wf) return;
       if (round === 0) return hive(1, c.name);
@@ -234,7 +236,7 @@ function park(round = 0) {
     return { id: 'v' + i, label: v, svg: body, bb: [138, y + 2, 114, rowh - 6],
       ol: `<g filter="url(#gy)" opacity=".35">${body}</g><rect x="52" y="${y + 5}" width="284" height="${rowh - 10}" rx="12" fill="none" stroke="#FFE27A" stroke-width="3" stroke-dasharray="10 7"/>` };
   });
-  builder({ title: 'Gas station', name: 'parking line', bg, pieces, vb: `0 0 350 ${H}`, back: farm,
+  builder({ title: 'Gas station', name: 'parking line', bg, pieces, vb: `0 0 350 ${H}`, back: farm, win: round ? '' : undefined,
     done: async my => {
       await sleep(700); if (my !== wf) return;
       if (round === 0) return park(1);
@@ -471,8 +473,9 @@ function dragCard(b, sc, ok, accept, live) {
 }
 const HALO_BLUE = 'filter:drop-shadow(0 0 3px rgba(255,255,255,1)) drop-shadow(0 0 10px rgba(47,111,214,.75))';
 const HALO = 'filter:drop-shadow(0 0 4px rgba(255,214,102,.95)) drop-shadow(0 0 12px rgba(255,205,80,.7))';
-/* Follow-the-model builder: the next outline glows; tap or drag the matching piece. */
-function builder({ title, name, bg, pieces, vb, back, done, levelNote }) {
+/* Follow-the-model builder: the next outline glows; tap or drag the matching piece.
+   win: the words said at the end ('' = none, when a finish screen speaks next; left out = praise + "You built …"). */
+function builder({ title, name, bg, pieces, vb, back, done, levelNote, win }) {
   const my = ++wf; hush();
   const S = L().S;
   const placed = new Set();
@@ -506,7 +509,7 @@ function builder({ title, name, bg, pieces, vb, back, done, levelNote }) {
     const p = byId(id);
     if (p.label === n.label) {
       tray = tray.filter(x => x !== id); placed.add(n.id); justPlaced = n.id; L().chime(); draw();
-      if (!next()) { setSay(`You built ${/^(a|an) /.test(name) ? name : 'the ' + name}!`); L().fanfare(); hush(); await say(`${praise()} You built ${/^(a|an) /.test(name) ? name : 'the ' + name}!`); if (my === wf) done(my); return; }
+      if (!next()) { const built = `You built ${/^(a|an) /.test(name) ? name : 'the ' + name}!`, words = win ?? `${praise()} ${built}`; setSay(win || built); L().fanfare(); hush(); if (words) await say(words); if (my === wf) done(my); return; }
       hush(); await sleep(300); if (my === wf) ask(false);
     } else {
       L().boop();
@@ -662,7 +665,7 @@ function mushrooms() {
           const [x0, y0] = from || home(g), s0 = from ? 2.6 : 3;
           g.removeAttribute('transform'); g.style.transform = `translate(${x0}px, ${y0}px) scale(${s0})`; void g.getBoundingClientRect();
           g.style.transition = 'transform .8s ease-in-out'; g.style.transform = `translate(${g.dataset.h === 'L' ? 262 : 232}px, 160px) scale(1.3)`; L().chime();
-          await sleep(900); if (my === wf) next('Yum! Two halves make one.');
+          await sleep(900); if (my === wf) next('Two halves make one!');
         };
         sc.onpointerdown = e => { const g = e.target.closest('[data-h]'); if (!g || fed) return; dh = g; moved = false; start = svgP(e); try { sc.setPointerCapture(e.pointerId); } catch (err) {} };
         sc.onpointermove = e => {
@@ -690,7 +693,7 @@ function mushrooms() {
       const give = p => {
         if (got[p] >= each) { L().boop(); draw(); return talk(`That plate has ${each}.`, my); }
         got[p]++; left--; draw(); L().chime(); hush(); say(p ? 'You.' : 'Monster.');
-        if (!left) { sc.onclick = sc.onpointerdown = sc.onpointermove = sc.onpointerup = sc.onpointercancel = null; setTimeout(() => next(`${each} and ${each}. Half of ${n} is ${each}.`), 900); }
+        if (!left) { sc.onclick = sc.onpointerdown = sc.onpointermove = sc.onpointerup = sc.onpointercancel = null; setTimeout(() => next(`Half of ${n} is ${each}!`), 900); }
       };
       const svgQ = e => { const q = sc.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; return q.matrixTransform(sc.getScreenCTM().inverse()); };
       let dm = null, moved = false, st0 = null;
@@ -842,7 +845,7 @@ function grow() {
     store('ll-patch', true);
     stage.fill('red'); berries.forEach(b => b.got = false); green.forEach(g => g.fill(false));
     draw(); const art = sc.innerHTML;
-    finish({ title: 'Strawberry patch', msg: 'We grew strawberries! Yum!', art, vb: '0 0 350 300', again: () => grow() });
+    finish({ title: 'Strawberry patch', msg: 'We grew strawberries!', art, vb: '0 0 350 300', again: () => grow() });
   }
   run();
 }
@@ -866,13 +869,13 @@ function blocks(level) {
     } });
 }
 function blocksDone(m, level, nxt) {
-  const my = ++wf;
+  ++wf;
   screen(`${head('Carrot house', '<button class="w-rt" id="wback">Farm</button>')}<div class="w-say">You built ${esc(m.name)}!</div>
     <svg class="w-board" viewBox="0 0 330 260">${BLOCK_BG}${m.pieces.map(p => p.svg).join('')}</svg>
     <div class="w-levels">${[3, 4, 5].map(n => `<span class="${n < level ? 'ok' : n === level ? 'now' : ''}">${n} blocks${n <= level ? ' ✓' : ''}</span>`).join('')}</div>
     <div class="w-btns"><button id="wnext">Next ›</button><button class="main" id="wfarm">Back to farm</button></div>`);
   bindHome(); $('#wback').onclick = $('#wfarm').onclick = () => { hush(); farm(); }; $('#wnext').onclick = () => { hush(); blocks(nxt); };
-  L().fanfare(); talk(`You built ${m.name}!`, my);
+  L().fanfare();   // the builder has already said the praise
 }
 
 /* =====================================================================
@@ -938,7 +941,7 @@ function day({ id, title, color, vb = '0 0 350 220', steps, scene, endText, agai
     $('#wcards').className = 'w-btns'; $('#wcards').style.flex = 'none';
     $('#wcards').innerHTML = `<button id="wagain">Again</button><button class="main" id="wmore">${esc(backLabel)}</button>`;
     $('#wagain').onclick = () => { hush(); again(); }; $('#wmore').onclick = () => { hush(); back(); };
-    setSay(endText(st)); hush(); await say(lead ? `${lead} ${endText(st)}` : endText(st)); lead = '';
+    setSay(endText(st)); hush(); await say(endText(st)); lead = '';
   };
   ask();
 }
@@ -975,7 +978,7 @@ function ice() {
       if (s.top) g += `<g class="popin">${T(0, -8 - ((s.sc || []).length - 1) * 26, 1, ART[s.top].svg)}</g>`;
       return ART.ice_bg.svg + T(175, 112, 1.05, g) + (s.base === 'cone' ? '<path d="M146 136 H204 L196 172 H154Z" fill="#FFFFFF" stroke="#C9D1D9" stroke-width="1.5" opacity=".92"/>' : '');
     },
-    endText: () => 'Here is your ice cream! Lick, lick. Yum!' });
+    endText: () => 'Here is your ice cream! Yum!' });
 }
 /* Baby bath, hands-on: rub soap in circles, shampoo the hair, pour water, wrap the towel, rub lotion, then pajamas one piece at a time. */
 const SHOWER = '<g><path d="M30 -30 Q60 -40 64 -80" stroke="#9AA6B2" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M0 -14 L26 -36 L36 -26 L14 -2Z" fill="#DDE3E9" stroke="#6B7480" stroke-width="1.5"/>'
@@ -1046,7 +1049,7 @@ function bath() {
     i++; if (i < STEPS.length) return ask();
     scene(); L().fanfare(); ctl.className = 'w-btns'; ctl.innerHTML = '<button id="wagain">Again</button><button class="main" id="wmore">My Day</button>';
     $('#wagain').onclick = () => { hush(); bath(); }; $('#wmore').onclick = () => { hush(); myDay(); };
-    const w = 'Clean, dry, and cozy! Good night, baby!'; setSay(w); hush(); say(`${lead} ${w}`);
+    const w = 'Clean, dry, and cozy! Good night, baby!'; setSay(w); hush(); say(w);
   };
   let lastP = null, pourT = null;
   sc.onpointerdown = e => {
@@ -1140,7 +1143,7 @@ function teeth() {
     i++; if (i === 3) foam = []; if (i < STEPS.length) return ask();
     scene(); L().fanfare(); ctl.className = 'w-btns'; ctl.innerHTML = '<button id="wagain">Again</button><button class="main" id="wmore">My Day</button>';
     $('#wagain').onclick = () => { hush(); teeth(); }; $('#wmore').onclick = () => { hush(); myDay(); };
-    const w = 'Sparkly clean teeth! Big smile!'; setSay(w); hush(); say(`${lead} ${w}`);
+    const w = 'Sparkly clean teeth! Big smile!'; setSay(w); hush(); say(w);
   };
   sc.onpointerdown = e => { const st = STEPS[i]; if (!st || busy || st.kind !== 'rub') return; try { sc.setPointerCapture(e.pointerId); } catch (err) {} held = pt(e); last = held; scene(); };
   sc.onpointermove = e => {
@@ -1183,7 +1186,7 @@ function toilet() {
       if (st.wee) return R.toilet_bg + T(240, 176, 1.5, R.toilet_up) + T(176, 236, 1, R.stool) + T(172, 147, 1.35, R.child_down);
       return R.toilet_bg + T(240, 176, 1.5, R.toilet_down) + T(240, 238, 1, R.stool) + T(110, 178, 1.35, st.down ? R.child_down : R.child) + (st.kind ? '' : bubble('I need to go!'));
     },
-    endText: () => 'All done! Clean hands. Great job on the potty!' });
+    endText: () => 'Clean hands! Great job on the potty!' });
 }
 // A toddler's two hands under the tap (sleeves come in from the bottom), rubbing with bubbles while washing.
 const HANDS = washing => {
@@ -1233,7 +1236,7 @@ const PLACES = [
   { id: 'fire', name: 'Fire station', th: 'th_fire', bg: 'fire_bg', fx: 'fire', vb: '0 0 350 220', done: 'The fire station is ready!', items: [['pl_firetruck', 'fire truck', 108, 156, 1.1], ['pl_firefighter', 'firefighter', 232, 158, .95], ['pl_firedog', 'fire dog', 300, 170, .8]] },
   { id: 'winter', name: 'Winter', th: 'th_winter', bg: 'winter_bg', vb: '0 0 350 420', done: 'Winter is ready!', items: [['polarbear', 'polar bear', 256, 300, 140, 96], ['snowman', 'snowman', 80, 352, 82, 104], ['sled', 'sled', 240, 382, 106, 54]] },
   { id: 'lny', name: 'Lunar New Year', th: 'th_lny', bg: 'lny_bg2', vb: '0 0 350 220', done: 'Happy Lunar New Year!', items: [['pl_liondance', 'lion dance', 112, 140, .95, 10, 6], ['pl_redpacket', 'red packet', 222, 156, .7], ['pl_mandarinoranges', 'mandarin oranges', 292, 174, .7]] },
-  { id: 'beach', name: 'Beach', th: 'th_beach', bg: 'beach_bg', fx: 'beach', vb: '0 0 350 220', done: 'The beach is ready! Splash!', items: [['pl_beachumbrella', 'beach umbrella', 80, 140, 1.1], ['pl_sandbucket', 'sand bucket', 190, 172, .75], ['pl_crab', 'crab', 285, 180, .7, 16, 5]] },
+  { id: 'beach', name: 'Beach', th: 'th_beach', bg: 'beach_bg', fx: 'beach', vb: '0 0 350 220', done: 'The beach is ready!', items: [['pl_beachumbrella', 'beach umbrella', 80, 140, 1.1], ['pl_sandbucket', 'sand bucket', 190, 172, .75], ['pl_crab', 'crab', 285, 180, .7, 16, 5]] },
   { id: 'sea', name: 'Under the sea', th: 'th_sea', bg: 'sea_bg', fx: 'sea', vb: '0 0 350 220', done: 'The sea is full of friends!', items: [['pl_fish', 'fish', 110, 84, .85, 30, 8], ['pl_octopus', 'octopus', 250, 140, .9], ['pl_seaturtle', 'sea turtle', 170, 46, .75, 40, 12]] },
   { id: 'hall', name: 'Halloween', th: 'th_hall', bg: 'hall_bg', fx: 'hall', vb: '0 0 350 220', done: 'Happy Halloween!', items: [['pl_pumpkinlantern', 'pumpkin lantern', 96, 172, .85], ['pl_blackcat', 'black cat', 178, 174, .8], ['pl_skeleton', 'skeleton', 238, 160, .95], ['pl_candy', 'candy', 300, 186, .6]] },
   { id: 'air', name: 'Airport', th: 'th_air', go: () => air() },
@@ -1482,7 +1485,7 @@ function drawEnd(set) {
   $('#pad').outerHTML = `<div style="flex:1;display:grid;place-items:center;font-size:120px">🌟</div>`;
   $('#wfoot').innerHTML = `<div class="w-btns"><button id="wagain">Again</button><button class="main" id="whome2">Home</button></div>`;
   $('#wagain').onclick = () => { hush(); drawStart(); }; $('#whome2').onclick = () => { hush(); home(); };
-  talk('Hooray! You drew it all!', my);
+  talk('You drew it all!', my);
 }
 
 window.WORLDS = { grow, mushrooms, home, farm, blocks, myDay, drawStart, places, cafe, ice, bath, toilet, teeth, air, shop, hive, park, kitchen, list: WORLDS };
